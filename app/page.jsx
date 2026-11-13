@@ -45,7 +45,8 @@ const CLUBS = {
 // Echte Seltenheiten/Parallel-Bezeichnungen aus der 2025-26 Topps Chrome Bundesliga Checkliste
 // (checklistinsider.com, Stand 07.05.2026). "Wave"-Varianten existieren farblich zu jeder
 // Refractor-Stufe (z.B. "Blue Wave Refractor /150") und werden über den "Wave Refractor"-Filter
-// erfasst; weitere Mini-Diamond/Lava-Varianten sind auf Anfrage ergänzbar.
+// erfasst, "Lava"-Varianten analog über den "Lava Refractor"-Filter. Mini-Diamond-Varianten
+// (nur Value-Boxen) sind auf Anfrage ergänzbar.
 const RARITY_ORDER = [
   'Base',
   'Aqua Refractor',
@@ -54,10 +55,12 @@ const RARITY_ORDER = [
   'Purple Refractor',
   'ToppsFractor',
   'Gold Refractor',
+  'White Refractor',
   'Orange Refractor',
   'Black Refractor',
   'Red Refractor',
   'Wave Refractor',
+  'Lava Refractor',
   'FrozenFractor',
   'SuperFractor',
   'Autograph',
@@ -84,6 +87,7 @@ const PARALLEL_COLORS = {
   'Purple Refractor': '#7B3FA0',
   'ToppsFractor': '#8A8F98',
   'Gold Refractor': '#C9A227',
+  'White Refractor': '#D9D4C7',
   'Orange Refractor': '#E2711D',
   'Black Refractor': '#1C1A15',
   'Red Refractor': '#C1272D',
@@ -99,6 +103,7 @@ const FIXED_PRINT_RUNS = {
   'Purple Refractor': 75,
   'ToppsFractor': 52,
   'Gold Refractor': 50,
+  'White Refractor': 30,
   'Orange Refractor': 25,
   'Black Refractor': 10,
   'Red Refractor': 5,
@@ -111,6 +116,13 @@ const FIXED_PRINT_RUNS = {
   'Orange Wave Refractor': 25,
   'Black Wave Refractor': 10,
   'Red Wave Refractor': 5,
+  'Blue Lava Refractor': 150,
+  'Green Lava Refractor': 99,
+  'Purple Lava Refractor': 75,
+  'Gold Lava Refractor': 50,
+  'Orange Lava Refractor': 25,
+  'Black Lava Refractor': 10,
+  'Red Lava Refractor': 5,
 };
 
 // Größte Anbieter für Fußball-Sammelkarten + ihre wichtigsten Sets der letzten Saisons.
@@ -265,6 +277,7 @@ const REFRACTOR_TIERS = [
   { name: 'Purple Refractor', print: 75 },
   { name: 'ToppsFractor', print: 52 },
   { name: 'Gold Refractor', print: 50 },
+  { name: 'White Refractor', print: 30 },
   { name: 'Orange Refractor', print: 25 },
   { name: 'Black Refractor', print: 10 },
   { name: 'Red Refractor', print: 5 },
@@ -273,29 +286,35 @@ const REFRACTOR_TIERS = [
 ];
 
 // Wave Refractor: Hobby-exklusive Parallele zu jeder Farbstufe, gleiche Auflage wie die
-// jeweilige Basis-Farbe (ToppsFractor, SuperFractor und FrozenFractor haben keine Wave-Version).
+// jeweilige Basis-Farbe (ToppsFractor, White, SuperFractor und FrozenFractor haben keine Wave-Version).
 const WAVE_TIERS = REFRACTOR_TIERS
-  .filter((t) => !['ToppsFractor', 'SuperFractor', 'FrozenFractor'].includes(t.name))
+  .filter((t) => !['ToppsFractor', 'White Refractor', 'SuperFractor', 'FrozenFractor'].includes(t.name))
   .map((t) => ({ name: `${t.name.replace(' Refractor', '')} Wave Refractor`, print: t.print }));
 
-const ALL_NUMBERED_TIERS = [...REFRACTOR_TIERS, ...WAVE_TIERS];
+// Lava Refractor: wie Wave, aber erst ab Blue (keine Aqua-Lava).
+const LAVA_TIERS = WAVE_TIERS
+  .filter((t) => t.name !== 'Aqua Wave Refractor')
+  .map((t) => ({ name: t.name.replace('Wave', 'Lava'), print: t.print }));
+
+const ALL_NUMBERED_TIERS = [...REFRACTOR_TIERS, ...WAVE_TIERS, ...LAVA_TIERS];
+
+const tierSlug = (name) => name.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+
+// Eine Parallele zu einer Karte (Base- oder Insert-Karte). Die ID ist `<Karten-ID>-<Stufe>`;
+// einzelne Exemplare hängen später noch `-<Seriennummer>` an, Autogramme `-auto`.
+function makeParallel(card, tier, rarity = tier.name) {
+  return {
+    ...card,
+    id: `${card.id}-${tierSlug(tier.name)}`,
+    rarity,
+    num: tier.print === 1 ? 1 : null,
+    baseNum: card.baseNum ?? card.num,
+    print: tier.print,
+  };
+}
 
 function expandParallels(baseCards, tiers) {
-  const out = [];
-  baseCards.forEach((card) => {
-    tiers.forEach((tier) => {
-      const slug = tier.name.replace(/\s+/g, '').toLowerCase();
-      out.push({
-        ...card,
-        id: `${card.id}-${slug}`,
-        rarity: tier.name,
-        num: tier.print === 1 ? 1 : null,
-        baseNum: card.num,
-        print: tier.print,
-      });
-    });
-  });
-  return out;
+  return baseCards.flatMap((card) => tiers.map((tier) => makeParallel(card, tier)));
 }
 
 // Insert-Sets — eigenständige Auswahl-Karten (nicht alle 100 Spieler), echte Checklisten aus
@@ -423,6 +442,38 @@ const INSERT_SETS = {
   ]},
 };
 
+// Parallelen der Insert-Sets (checklistinsider.com, Stand 13.11.2026). print: null = unnummeriert.
+const INSERT_COLOR_TIERS = [
+  { name: 'Green Refractor', print: 99 },
+  { name: 'Purple Refractor', print: 75 },
+  { name: 'ToppsFractor', print: 52 },
+  { name: 'Gold Refractor', print: 50 },
+  { name: 'Orange Refractor', print: 25 },
+  { name: 'Black Refractor', print: 10 },
+  { name: 'Red Refractor', print: 5 },
+  { name: 'SuperFractor', print: 1 },
+];
+const INSERT_PARALLEL_TIERS = {
+  Electrified: INSERT_COLOR_TIERS,
+  Illumination: INSERT_COLOR_TIERS,
+  Ornaments: INSERT_COLOR_TIERS,
+  Ultrabeam: INSERT_COLOR_TIERS,
+  Anime: INSERT_COLOR_TIERS.slice(-3),
+  'Shadow Etch': INSERT_COLOR_TIERS.slice(-3),
+  "Let's Go": INSERT_COLOR_TIERS.slice(-2),
+  'All-Etch Rookie Rush': INSERT_COLOR_TIERS.slice(-1),
+  Helix: INSERT_COLOR_TIERS.slice(-1),
+  'Black Spectrum Limited Edition': ['ToppsFractor', 'Gold Refractor', 'Orange Refractor', 'Black Refractor', 'Red Refractor', 'SuperFractor']
+    .map((name) => ({ name, print: null })),
+  'Wild Jungle': ['Chameleon', 'Cobra', 'Tiger', 'Leopard', 'Lion'].map((name) => ({ name, print: null })),
+};
+
+// Abweichende Auflage der Insert-Grundkarte selbst: Ultrabeam ist laut Luca /50 nummeriert
+// (Checklisten führen sie unnummeriert). Die Seriennummer ist dann wie bei Parallelen erst offen.
+const INSERT_BASE_PRINT_OVERRIDE = {
+  Ultrabeam: 50,
+};
+
 const CLUB_LOGO_CLUBS = [
   'FC Augsburg', '1. FC Union Berlin', 'SV Werder Bremen', 'Borussia Dortmund', 'Eintracht Frankfurt',
   'SC Freiburg', 'Hamburger SV', '1. FC Heidenheim', 'TSG 1899 Hoffenheim', '1. FC Köln', 'RB Leipzig',
@@ -434,10 +485,19 @@ function buildInsertCards() {
   const out = [];
   Object.entries(INSERT_SETS).forEach(([setName, { print, cards }]) => {
     const slug = setName.replace(/[^a-zA-Z]/g, '').toLowerCase();
+    const overridePrint = INSERT_BASE_PRINT_OVERRIDE[setName];
     cards.forEach(([player, club], i) => {
-      out.push({
+      const card = {
         id: `insert-${slug}-${i + 1}`, player, club, pos: '', season: '2025/26', setId: 's1',
-        rarity: setName, num: i + 1, print, auto: false,
+        rarity: setName, num: i + 1, print, auto: false, insert: setName,
+      };
+      if (overridePrint) Object.assign(card, { num: null, baseNum: i + 1, print: overridePrint });
+      out.push(card);
+      (INSERT_PARALLEL_TIERS[setName] || []).forEach((tier) => {
+        const parallel = makeParallel(card, tier, `${setName} ${tier.name}`);
+        // Unnummerierte Insert-Parallelen behalten ihre Checklisten-Nummer statt "#?"
+        if (tier.print == null) parallel.num = parallel.baseNum;
+        out.push(parallel);
       });
     });
   });
@@ -445,7 +505,7 @@ function buildInsertCards() {
   CLUB_LOGO_CLUBS.forEach((club, i) => {
     out.push({
       id: `insert-clublogo-${i + 1}`, player: club, club, pos: '', season: '2025/26', setId: 's1',
-      rarity: 'Club Logo', num: 1, print: 1, auto: false,
+      rarity: 'Club Logo', num: 1, print: 1, auto: false, insert: 'Club Logo',
     });
   });
   return out;
@@ -464,8 +524,7 @@ function pushKnownSerial(baseId, tierName, serialNum, auto = false) {
   const base = BASE_CARDS.find((c) => c.id === baseId);
   const tier = ALL_NUMBERED_TIERS.find((t) => t.name === tierName);
   if (!base || !tier) return;
-  const slug = tierName.replace(/\s+/g, '').toLowerCase();
-  const id = `${baseId}-${slug}-${serialNum}${auto ? '-auto' : ''}`;
+  const id = `${baseId}-${tierSlug(tierName)}-${serialNum}${auto ? '-auto' : ''}`;
   CATALOGUE.push({ ...base, id, rarity: tierName, num: serialNum, baseNum: base.num, print: tier.print, auto });
 }
 pushKnownSerial('tcb2526-84', 'Gold Refractor', 12);
@@ -482,7 +541,39 @@ pushKnownSerial('tcb2526-81', 'Orange Refractor', 11, true);
 // Die reale Karte, die der Nutzer besitzt: Mario Götze, Orange Refractor Autograph, 02/25
 pushKnownSerial('tcb2526-101', 'Orange Refractor', 2, true);
 
+// Unveränderte Vorlagen des festen Katalogs (vor Nutzer- und Serienkarten), für den Massenupload
+const CATALOGUE_TEMPLATES = [...CATALOGUE];
+const CATALOGUE_BY_ID = new Map(CATALOGUE_TEMPLATES.map((c) => [c.id, c]));
+
+const BULK_POOLS = [
+  { key: 'base', label: `Base-Set (${BASE_CARDS.length} Karten)` },
+  ...Object.entries(INSERT_SETS).map(([name, { cards }]) => ({ key: name, label: `Insert: ${name} (${cards.length})` })),
+  { key: 'Club Logo', label: `Insert: Club Logo (${CLUB_LOGO_CLUBS.length})` },
+];
+
 const setById = (id) => SETS.find((s) => s.id === id);
+
+// Karten aus Checkliste/Massenupload stehen nicht fest im Katalog, sondern werden aus ihrer ID
+// rekonstruiert: `<Vorlage>[-<Seriennummer>][-auto]`, z. B. `tcb2526-5-goldrefractor-12-auto`.
+// So tauchen sie nach dem Neuladen wieder in der Sammlung auf.
+function resolveCatalogueEntry(id) {
+  const existing = CATALOGUE.find((c) => c.id === id);
+  if (existing) return existing;
+  const auto = id.endsWith('-auto');
+  const rest = auto ? id.slice(0, -'-auto'.length) : id;
+  let template = CATALOGUE.find((c) => c.id === rest);
+  let num = null;
+  if (!template) {
+    const m = rest.match(/^(.*)-(\d+)$/);
+    if (!m) return null;
+    template = CATALOGUE.find((c) => c.id === m[1]);
+    num = Number(m[2]);
+    if (!template || !(template.print > 1 && template.num == null && num <= template.print)) return null;
+  }
+  const entry = { ...template, id, auto: auto || template.auto, num: num ?? template.num };
+  CATALOGUE.push(entry);
+  return entry;
+}
 
 const MY_OWNED = [
   { id: 'tcb2526-84-goldrefractor-12', cond: 'PSA 10', price: 45, estValue: 68, sellPrice: 60, isPublic: true, isFavorite: true },
@@ -517,9 +608,10 @@ function rarityStyle(rarity, auto) {
   if (auto || rarity.includes('SuperFractor') || rarity === 'FrozenFractor') {
     return { border: `2px solid ${C.gold}`, glow: true };
   }
-  const family = Object.keys(PARALLEL_COLORS).find((key) => rarity.startsWith(key));
+  const family = Object.keys(PARALLEL_COLORS).find((key) => rarity.startsWith(key) || rarity.endsWith(` ${key}`));
   if (family) return { border: `1.5px solid ${PARALLEL_COLORS[family]}`, glow: false };
   if (rarity.includes('Wave')) return { border: `1.5px solid ${C.blue}`, glow: false };
+  if (rarity.includes('Lava')) return { border: `1.5px solid #B8321E`, glow: false };
   if (['Electrified', 'Illumination', 'Ornaments', 'Ultrabeam', 'Wild Jungle', 'Club Logo', 'Black Spectrum Limited Edition', 'Helix', 'Shadow Etch', 'Anime', 'All-Etch Rookie Rush', "Let's Go", 'Meisterschale'].some((s) => rarity.startsWith(s))) {
     return { border: `1.5px dashed ${C.blue}`, glow: false };
   }
@@ -1033,10 +1125,8 @@ export default function KartenboxPrototype() {
 
       const { data: ownedRows } = await supabase.from('owned_cards').select('*').eq('user_id', session.user.id);
       (ownedRows || []).forEach((r) => {
-        if (r.serial_num != null) {
-          const entry = CATALOGUE.find((c) => c.id === r.card_id);
-          if (entry) entry.num = r.serial_num;
-        }
+        const entry = resolveCatalogueEntry(r.card_id);
+        if (entry && r.serial_num != null) entry.num = r.serial_num;
       });
 
       if (cancelled) return;
@@ -1140,6 +1230,7 @@ export default function KartenboxPrototype() {
   const [wantQuery, setWantQuery] = useState('');
   const [addMode, setAddMode] = useState('einzeln');
   const [bulkSetId, setBulkSetId] = useState(SETS[0].id);
+  const [bulkPool, setBulkPool] = useState('base');
   const [bulkRarity, setBulkRarity] = useState('Base');
   const [bulkPlayerSearch, setBulkPlayerSearch] = useState('');
   const [bulkAuto, setBulkAuto] = useState('ohne');
@@ -1209,57 +1300,50 @@ export default function KartenboxPrototype() {
     setSelectedCollector(collector);
   }
 
+  const bulkTiers = bulkPool === 'base' ? ALL_NUMBERED_TIERS : (INSERT_PARALLEL_TIERS[bulkPool] || []);
+  // Auflage der gewählten Stufe, sofern sich die Exemplare einzeln abhaken lassen
+  const bulkSerialPrint = bulkRarity === 'Base'
+    ? (bulkPool === 'base' ? null : INSERT_BASE_PRINT_OVERRIDE[bulkPool] || null)
+    : bulkTiers.find((t) => t.name === bulkRarity)?.print || null;
+
   const bulkList = useMemo(() => {
     const q = bulkPlayerSearch.trim().toLowerCase();
-    const baseMatches = BASE_CARDS.filter((c) => c.setId === bulkSetId && (!q || c.player.toLowerCase().includes(q)));
-    const autoFlags = bulkAuto === 'beide' ? [false, true] : [bulkAuto === 'mit'];
+    const isBasePool = bulkPool === 'base';
+    const poolCards = (isBasePool ? BASE_CARDS : CATALOGUE_TEMPLATES.filter((c) => c.insert === bulkPool && c.rarity === bulkPool))
+      .filter((c) => c.setId === bulkSetId && (!q || c.player.toLowerCase().includes(q)));
+    const autoFlags = !isBasePool ? [false] : bulkAuto === 'beide' ? [false, true] : [bulkAuto === 'mit'];
 
-    if (bulkRarity === 'Base') {
-      const rows = [];
-      baseMatches.forEach((c) => {
-        autoFlags.forEach((auto) => rows.push({ ...c, id: auto ? `${c.id}-auto` : c.id, auto }));
-      });
-      return rows.sort((a, b) => a.num - b.num);
-    }
-
-    const tier = ALL_NUMBERED_TIERS.find((t) => t.name === bulkRarity);
-    if (!tier) {
-      // Wave Refractor, Insert-Sets, Autograph, 'Alle': noch nicht systematisch generiert —
-      // zeige, was dafür schon real im Katalog existiert (z. B. Autogramm-Serie, manuelle Karten).
+    if (bulkRarity === 'Autograph') {
+      // Autogramm-Serien sind noch nicht systematisch generiert — zeige, was real im Katalog existiert.
       return CATALOGUE
-        .filter((c) => c.setId === bulkSetId && (bulkRarity === 'Alle' || c.rarity === bulkRarity) && (!q || c.player.toLowerCase().includes(q)))
-        .filter((c) => bulkAuto === 'beide' || c.auto === (bulkAuto === 'mit'))
+        .filter((c) => c.setId === bulkSetId && c.rarity === 'Autograph' && (!q || c.player.toLowerCase().includes(q)))
         .sort((a, b) => (a.num || 0) - (b.num || 0));
     }
 
-    const slug = tier.name.replace(/\s+/g, '').toLowerCase();
-    const expandSerials = tier.print > 1 && q.length > 0;
+    // null steht für die Grundkarte des Pools (Base-Karte bzw. Insert ohne Parallele)
+    const tiers = bulkRarity === 'Alle' ? [null, ...bulkTiers]
+      : bulkRarity === 'Base' ? [null]
+      : bulkTiers.filter((t) => t.name === bulkRarity);
 
-    if (!expandSerials) {
-      // Übersicht: eine Zeile pro Spieler (und Autogramm-Variante), Seriennummer noch offen
-      const rows = [];
-      baseMatches.forEach((c) => {
-        autoFlags.forEach((auto) => {
-          const id = `${c.id}-${slug}${auto ? '-auto' : ''}`;
-          rows.push({ ...c, id, rarity: tier.name, num: tier.print === 1 ? 1 : null, baseNum: c.num, print: tier.print, auto });
+    const rows = [];
+    poolCards.forEach((card) => {
+      tiers.forEach((tier) => {
+        const template = tier ? CATALOGUE_BY_ID.get(`${card.id}-${tierSlug(tier.name)}`) : card;
+        if (!template) return;
+        // Auf einen Spieler eingegrenzt + nummerierte Stufe -> alle Exemplare 1..N einzeln,
+        // je Autogramm-Variante als eigene, unterscheidbare Karte
+        const print = tier ? tier.print : INSERT_BASE_PRINT_OVERRIDE[card.insert];
+        const expand = bulkRarity !== 'Alle' && q.length > 0 && print > 1;
+        const variants = expand
+          ? Array.from({ length: print }, (_, i) => ({ ...template, id: `${template.id}-${i + 1}`, num: i + 1 }))
+          : [template];
+        variants.forEach((v) => {
+          autoFlags.forEach((auto) => rows.push(auto ? { ...v, id: `${v.id}-auto`, auto: true } : v));
         });
       });
-      return rows;
-    }
-
-    // Auf einen Spieler eingegrenzt + nummerierte Parallele -> alle Exemplare 1..N einzeln,
-    // je Autogramm-Variante als eigene, unterscheidbare Karte
-    const rows = [];
-    baseMatches.forEach((c) => {
-      for (let n = 1; n <= tier.print; n++) {
-        autoFlags.forEach((auto) => {
-          const id = `${c.id}-${slug}-${n}${auto ? '-auto' : ''}`;
-          rows.push({ ...c, id, rarity: tier.name, num: n, baseNum: c.num, print: tier.print, auto });
-        });
-      }
     });
     return rows;
-  }, [bulkSetId, bulkRarity, bulkPlayerSearch, bulkAuto]);
+  }, [bulkSetId, bulkPool, bulkRarity, bulkPlayerSearch, bulkAuto]);
   const bulkSelectedCount = Object.keys(bulkSelected).length;
 
   function toggleBulk(entry) {
@@ -1802,11 +1886,21 @@ export default function KartenboxPrototype() {
                 <div className="flex items-center gap-2">
                   <select
                     value={bulkSetId}
-                    onChange={(e) => setBulkSetId(e.target.value)}
+                    onChange={(e) => { setBulkSetId(e.target.value); setBulkPool('base'); setBulkRarity('Base'); }}
                     className="px-3 py-2 rounded-lg text-sm flex-1"
                     style={{ background: C.surfaceLight, color: C.ink, border: `1px solid ${C.border}` }}
                   >
                     {SETS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                </div>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={bulkPool}
+                    onChange={(e) => { setBulkPool(e.target.value); setBulkRarity('Base'); }}
+                    className="px-3 py-2 rounded-lg text-sm flex-1"
+                    style={{ background: C.surfaceLight, color: C.ink, border: `1px solid ${C.border}` }}
+                  >
+                    {BULK_POOLS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
                   </select>
                   <select
                     value={bulkRarity}
@@ -1815,7 +1909,11 @@ export default function KartenboxPrototype() {
                     style={{ background: C.surfaceLight, color: C.ink, border: `1px solid ${C.border}` }}
                   >
                     <option value="Alle">Alle Seltenheiten</option>
-                    {RARITY_ORDER.map((r) => <option key={r} value={r}>{r}</option>)}
+                    <option value="Base">{bulkPool === 'base' ? 'Base' : 'Grundkarte'}</option>
+                    {bulkTiers.map((t) => (
+                      <option key={t.name} value={t.name}>{t.name}{t.print ? ` /${t.print}` : ''}</option>
+                    ))}
+                    {bulkPool === 'base' && <option value="Autograph">Autograph</option>}
                   </select>
                 </div>
 
@@ -1830,6 +1928,7 @@ export default function KartenboxPrototype() {
                   />
                 </div>
 
+                {bulkPool === 'base' && (
                 <div className="flex items-center gap-1 rounded-full p-1 w-fit flex-wrap" style={{ background: C.surfaceLight, border: `1px solid ${C.border}` }}>
                   {[
                     { key: 'ohne', label: 'Ohne Autogramm' },
@@ -1846,10 +1945,11 @@ export default function KartenboxPrototype() {
                     </button>
                   ))}
                 </div>
+                )}
 
-                {ALL_NUMBERED_TIERS.find((t) => t.name === bulkRarity)?.print > 1 && !bulkPlayerSearch.trim() && (
+                {bulkSerialPrint > 1 && !bulkPlayerSearch.trim() && (
                   <div style={{ color: C.muted, fontSize: '10px', marginTop: '-6px' }}>
-                    Tipp: Spieler suchen, um alle {ALL_NUMBERED_TIERS.find((t) => t.name === bulkRarity)?.print} einzelnen Exemplare (1/{ALL_NUMBERED_TIERS.find((t) => t.name === bulkRarity)?.print} – {ALL_NUMBERED_TIERS.find((t) => t.name === bulkRarity)?.print}/{ALL_NUMBERED_TIERS.find((t) => t.name === bulkRarity)?.print}) einzeln abzuhaken.
+                    Tipp: Spieler suchen, um alle {bulkSerialPrint} einzelnen Exemplare (1/{bulkSerialPrint} – {bulkSerialPrint}/{bulkSerialPrint}) einzeln abzuhaken.
                   </div>
                 )}
 
