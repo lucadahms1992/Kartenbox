@@ -553,6 +553,10 @@ const BULK_POOLS = [
 
 const setById = (id) => SETS.find((s) => s.id === id);
 
+// Demo-Modus nur lokal (`npm run dev`): kein Login nötig, Sammlung = MY_OWNED, nichts wird in
+// Supabase gespeichert. Abschalten mit NEXT_PUBLIC_DEMO_MODE=false in `.env.local`.
+const DEMO_MODE = process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_DEMO_MODE !== 'false';
+
 // Karten aus Checkliste/Massenupload stehen nicht fest im Katalog, sondern werden aus ihrer ID
 // rekonstruiert: `<Vorlage>[-<Seriennummer>][-auto]`, z. B. `tcb2526-5-goldrefractor-12-auto`.
 // So tauchen sie nach dem Neuladen wieder in der Sammlung auf.
@@ -1089,7 +1093,7 @@ export default function KartenboxPrototype() {
   // Profil, Sammlung und gemeinsame Custom-Karten aus der Datenbank laden, sobald eingeloggt
   useEffect(() => {
     if (!session) {
-      setOwned([]);
+      setOwned(DEMO_MODE ? MY_OWNED : []);
       setPhotos({});
       return;
     }
@@ -1466,7 +1470,7 @@ export default function KartenboxPrototype() {
     );
   }
 
-  if (!session) {
+  if (!session && !DEMO_MODE) {
     return (
       <AuthScreen
         mode={authMode}

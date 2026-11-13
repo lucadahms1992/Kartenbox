@@ -5,6 +5,9 @@ import { NextResponse } from 'next/server';
 // dieses Schutzes (z. B. sobald Impressum & Datenschutzerklärung stehen): diese Datei löschen
 // oder in `config.matcher` unten einfach ein leeres Array eintragen.
 export function middleware(req) {
+  // Lokal (`npm run dev`) ohne Passwortabfrage, auf Vercel bleibt der Schutz aktiv.
+  if (process.env.NODE_ENV === 'development') return NextResponse.next();
+
   const basicAuth = req.headers.get('authorization');
 
   if (basicAuth) {
