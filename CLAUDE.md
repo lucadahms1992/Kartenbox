@@ -1,6 +1,6 @@
 # Kartenbox – Projektkontext für Claude Code
 
-Web-App zum Tracken von Fußball-Sammelkarten (DACH-Fokus). Aktuell Set: Topps Chrome Bundesliga 25/26 (Set-ID `s1`). Geplant: andere Sammlungen entdecken, Marktplatz, KI-Schätzwert.
+Web-App zum Tracken von Fußball-Sammelkarten (DACH-Fokus). Sets im Katalog: Topps Chrome Bundesliga 25/26 (`s1`, inkl. aller Autogramm-Serien) und Topps Chrome Sapphire Bundesliga 25/26 (`s10`). Geplant: andere Sammlungen entdecken, Marktplatz, KI-Schätzwert.
 Besitzer: Luca Dahms (Solo-Projekt, Kommunikation auf Deutsch). Er nennt den Assistenten „Oliver“.
 
 ## Stack
@@ -22,12 +22,14 @@ Katalog: `catalog_sets`, `catalog_pools`, `catalog_parallels`, `catalog_cards` (
   Ohne Schlüssel: `--sql` gibt das SQL aus, das man im Supabase-SQL-Editor ausführt (so wurde der Katalog am 10.12.2026 erstmals eingespielt).
 - `lib/catalog.mjs` (`buildCatalogue`) erzeugt daraus die Kartenliste, für App und Import gleich. Pools = Base-Set, Insert-Sets, Autogramm-Serien; jede Pool-Karte existiert in jeder Parallele ihres Pools.
 - IDs: Karte `<id>`, Parallele `<id>-<stufe>`, Exemplar `<vorlage>-<seriennr>[-auto]`. Bestehende IDs nie ändern, sonst verlieren Sammlungen Karten. `resolveCatalogueEntry` in page.jsx rekonstruiert Exemplare aus der ID.
+- Autogramme sind eigene Pools (kind `autograph`, z. B. „Autograph“, „Dual Autographs“). Den alten Schalter „Mit Autogramm“ im Massenupload gibt es nicht mehr; bestehende `-auto`-IDs aus dem Base-Set werden weiter aufgelöst.
+- Dual/Triple/Superior/Gold Magic wurden aus dem mehrspaltigen Checklisten-PDF zusammengesetzt; bei „/25 or less“-Serien ist `base_print` die Höchstauflage.
 - Neue Sets: offizielle Checkliste (Topps/Beckett/checklistinsider) in die CSV-Struktur übertragen. Keine Daten von TCDB oder CardSight (Nutzungsbedingungen verbieten das).
 - Lokal (`npm run dev`) läuft ein Demo-Modus ohne Login und ohne Passwortschutz (Sammlung = `MY_OWNED`); abschalten mit `NEXT_PUBLIC_DEMO_MODE=false`.
 
 ## WICHTIG: Stand-Abweichung
 - Das Repo (gepusht) enthält Favoriten, Impressum/Datenschutz, Passwortschutz, Foto-Upload.
-- Branch `insert-parallelen` (nicht gepusht): Insert-Parallelen, White/Lava-Refractor, Ultrabeam /50 (laut Checklisten eigentlich unnummeriert, in `catalog/s1/pools.csv` änderbar), Pool-Auswahl im Massenupload, Katalog aus Supabase. Katalog-Tabellen sind in Supabase angelegt und befüllt (10.12.2026).
+- Deployt am 10.12.2026: Insert-Parallelen, White/Lava-Refractor, Ultrabeam /50 (laut Checklisten eigentlich unnummeriert, in `catalog/s1/pools.csv` änderbar), Pool-Auswahl im Massenupload, Katalog aus Supabase. Katalog-Tabellen sind in Supabase angelegt und befüllt (10.12.2026).
 
 ## Arbeitsregeln
 - Änderungen erst zeigen/prüfen, nicht ungefragt pushen; Deploy erst, wenn Luca „deployen“ sagt.
@@ -36,9 +38,8 @@ Katalog: `catalog_sets`, `catalog_pools`, `catalog_parallels`, `catalog_cards` (
 - Rechtliches: kein Rechtsrat.
 
 ## Offene Punkte
-- Branch `insert-parallelen` deployen
+- Autogramm-/Sapphire-Katalog ist in Supabase, der passende Code (Commit „Autogramm-Serien und Topps Chrome Sapphire …“) ist noch nicht deployt
 - Supabase Free pausiert das Projekt bei Inaktivität (zuletzt bis 10.12.2026 pausiert) → ggf. Upgrade oder regelmäßige Nutzung
-- Base-Autographs/Dual/Triple/Chrome Superior, Sapphire
 - „Entdecken“ an echte Nutzer anbinden, „Passwort vergessen“
 - Marktplatz, KI-Schätzwert
 - Basic-Auth entfernen, Rechtstexte prüfen lassen

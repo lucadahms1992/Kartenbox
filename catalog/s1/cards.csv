@@ -100,7 +100,258 @@ tcb2526-98,Base,98,Mohammed Amoura,VfL Wolfsburg,,
 tcb2526-99,Base,99,Adam Daghim,VfL Wolfsburg,,
 tcb2526-100,Base,100,Christian Eriksen,VfL Wolfsburg,,
 tcb2526-101,Base,101,Mario Götze,Eintracht Frankfurt,,
-hk-auto,Autograph,1,Harry Kane,FC Bayern München,,ja
+tcb2526-ba-1,Autograph,1,Alexis Claude-Maurice,FC Augsburg,,ja
+tcb2526-ba-2,Autograph,2,Adam Hložek,TSG 1899 Hoffenheim,,ja
+tcb2526-ba-3,Autograph,3,Aleix García,Bayer 04 Leverkusen,,ja
+tcb2526-ba-4,Autograph,4,Alejandro Grimaldo,Bayer 04 Leverkusen,,ja
+tcb2526-ba-5,Autograph,5,Andréas Hountondji,FC St. Pauli,ja,ja
+tcb2526-ba-6,Autograph,6,Aleksandr Hleb,VfB Stuttgart,,ja
+tcb2526-ba-7,Autograph,7,Andrej Ilić,1. FC Union Berlin,ja,ja
+tcb2526-ba-8,Autograph,8,Arijon Ibrahimović,1. FC Heidenheim,,ja
+tcb2526-ba-9,Autograph,9,Ansgar Knauff,Eintracht Frankfurt,,ja
+tcb2526-ba-10,Autograph,10,Atakan Karazor,VfB Stuttgart,,ja
+tcb2526-ba-11,Autograph,11,Aljoscha Kemlein,1. FC Union Berlin,,ja
+tcb2526-ba-12,Autograph,12,Andrej Kramarić,TSG 1899 Hoffenheim,,ja
+tcb2526-ba-13,Autograph,13,Andrija Maksimović,RB Leipzig,,ja
+tcb2526-ba-14,Autograph,14,Antonio Nusa,RB Leipzig,,ja
+tcb2526-ba-15,Autograph,15,Assan Ouédraogo,RB Leipzig,,ja
+tcb2526-ba-16,Autograph,16,Aleksandar Pavlović,FC Bayern München,,ja
+tcb2526-ba-17,Autograph,17,Arthur,Bayer 04 Leverkusen,,ja
+tcb2526-ba-18,Autograph,18,Alexander Røssing-Lelesiit,Hamburger SV,ja,ja
+tcb2526-ba-19,Autograph,19,Angelo Stiller,VfB Stuttgart,,ja
+tcb2526-ba-20,Autograph,20,Alejo Sarco,Bayer 04 Leverkusen,ja,ja
+tcb2526-ba-21,Autograph,21,Andreas Skov Olsen,VfL Wolfsburg,,ja
+tcb2526-ba-22,Autograph,22,Aaron Zehnter,VfL Wolfsburg,,ja
+tcb2526-ba-23,Autograph,23,Bence Dardai,VfL Wolfsburg,,ja
+tcb2526-ba-24,Autograph,24,Bernardo,TSG 1899 Hoffenheim,,ja
+tcb2526-ba-25,Autograph,25,Benedict Hollerbach,1. FSV Mainz 05,,ja
+tcb2526-ba-26,Autograph,26,Bruno Ogbus,SC Freiburg,,ja
+tcb2526-ba-27,Autograph,27,Bernd Schneider,Bayer 04 Leverkusen,,ja
+tcb2526-ba-28,Autograph,28,Bazoumana Touré,TSG 1899 Hoffenheim,ja,ja
+tcb2526-ba-29,Autograph,29,Budu Zivzivadze,1. FC Heidenheim,,ja
+tcb2526-ba-30,Autograph,30,Christoph Baumgartner,RB Leipzig,,ja
+tcb2526-ba-31,Autograph,31,Carney Chukwuemeka,Borussia Dortmund,,ja
+tcb2526-ba-32,Autograph,32,Cole Campbell,Borussia Dortmund,,ja
+tcb2526-ba-33,Autograph,33,Conrad Harder,RB Leipzig,,ja
+tcb2526-ba-34,Autograph,34,Cyriaque Irié,SC Freiburg,ja,ja
+tcb2526-ba-35,Autograph,35,Christian Kofane,Bayer 04 Leverkusen,ja,ja
+tcb2526-ba-36,Autograph,36,Castello Lukeba,RB Leipzig,,ja
+tcb2526-ba-37,Autograph,37,Chrislain Matsima,FC Augsburg,,ja
+tcb2526-ba-38,Autograph,38,Can Uzun,Eintracht Frankfurt,,ja
+tcb2526-ba-39,Autograph,39,Daniel Elfadli,Hamburger SV,,ja
+tcb2526-ba-40,Autograph,40,Dzenan Pejcinovic,VfL Wolfsburg,,ja
+tcb2526-ba-41,Autograph,41,Daniel Svensson,Borussia Dortmund,ja,ja
+tcb2526-ba-42,Autograph,42,Derry Scherhant,SC Freiburg,,ja
+tcb2526-ba-43,Autograph,43,Dayot Upamecano,FC Bayern München,,ja
+tcb2526-ba-44,Autograph,44,Deniz Undav,VfB Stuttgart,,ja
+tcb2526-ba-45,Autograph,45,Ezechiel Banzuzi,RB Leipzig,ja,ja
+tcb2526-ba-46,Autograph,46,El Chadaille Bitshiabu,RB Leipzig,,ja
+tcb2526-ba-47,Autograph,47,Ermedin Demirović,VfB Stuttgart,,ja
+tcb2526-ba-48,Autograph,48,Eric Martel,1. FC Köln,,ja
+tcb2526-ba-49,Autograph,49,Elias Saad,FC Augsburg,,ja
+tcb2526-ba-50,Autograph,50,Eren Sami Dinkçi,SC Freiburg,,ja
+tcb2526-ba-51,Autograph,51,Eric Smith,FC St. Pauli,,ja
+tcb2526-ba-52,Autograph,52,Edmond Tapsoba,Bayer 04 Leverkusen,,ja
+tcb2526-ba-53,Autograph,53,Elye Wahi,Eintracht Frankfurt,,ja
+tcb2526-ba-54,Autograph,54,Ewerthon,Borussia Dortmund,,ja
+tcb2526-ba-55,Autograph,55,Fisnik Asllani,TSG 1899 Hoffenheim,ja,ja
+tcb2526-ba-56,Autograph,56,Fredi Bobic,VfB Stuttgart,,ja
+tcb2526-ba-57,Autograph,57,Farès Chaïbi,Eintracht Frankfurt,,ja
+tcb2526-ba-58,Autograph,58,Franck Honorat,Borussia Mönchengladbach,,ja
+tcb2526-ba-59,Autograph,59,Felix Nmecha,Borussia Dortmund,,ja
+tcb2526-ba-60,Autograph,60,Fábio Vieira,Hamburger SV,,ja
+tcb2526-ba-61,Autograph,61,Gerald Asamoah,FC Schalke 04,,ja
+tcb2526-ba-62,Autograph,62,Gregor Kobel,Borussia Dortmund,,ja
+tcb2526-ba-63,Autograph,63,Grischa Prömel,TSG 1899 Hoffenheim,,ja
+hk-auto,Autograph,64,Harry Kane,FC Bayern München,,ja
+tcb2526-ba-65,Autograph,65,Hugo Larsson,Eintracht Frankfurt,,ja
+tcb2526-ba-66,Autograph,66,Ilyas Ansah,1. FC Union Berlin,,ja
+tcb2526-ba-67,Autograph,67,Ísak Jóhannesson,1. FC Köln,,ja
+tcb2526-ba-68,Autograph,68,Igor Matanović,SC Freiburg,,ja
+tcb2526-ba-69,Autograph,69,Ibrahim Maza,Bayer 04 Leverkusen,,ja
+tcb2526-ba-70,Autograph,70,Jobe Bellingham,Borussia Dortmund,ja,ja
+tcb2526-ba-71,Autograph,71,Johan Bakayoko,RB Leipzig,,ja
+tcb2526-ba-72,Autograph,72,Jeanuël Belocian,Bayer 04 Leverkusen,,ja
+tcb2526-ba-73,Autograph,73,Julian Brandt,Borussia Dortmund,,ja
+tcb2526-ba-74,Autograph,74,Jonathan Burkardt,Eintracht Frankfurt,,ja
+tcb2526-ba-75,Autograph,75,Jens Castrop,Borussia Mönchengladbach,ja,ja
+tcb2526-ba-76,Autograph,76,Jackson Irvine,FC St. Pauli,,ja
+tcb2526-ba-77,Autograph,77,Josip Juranovic,1. FC Union Berlin,,ja
+tcb2526-ba-78,Autograph,78,Jakub Kamiński,1. FC Köln,,ja
+tcb2526-ba-79,Autograph,79,Joshua Kimmich,FC Bayern München,,ja
+tcb2526-ba-80,Autograph,80,Jean-Luc Dompé,Hamburger SV,,ja
+tcb2526-ba-81,Autograph,81,Jamal Musiala,FC Bayern München,,ja
+tcb2526-ba-82,Autograph,82,Joakim Mæhle,VfL Wolfsburg,,ja
+tcb2526-ba-83,Autograph,83,Jean-Mattéo Bahoya,Eintracht Frankfurt,,ja
+tcb2526-ba-84,Autograph,84,Justin Njinmah,SV Werder Bremen,,ja
+tcb2526-ba-85,Autograph,85,Jens Nowotny,Bayer 04 Leverkusen,,ja
+tcb2526-ba-86,Autograph,86,Jarell Quansah,Bayer 04 Leverkusen,,ja
+tcb2526-ba-87,Autograph,87,Julian Ryerson,Borussia Dortmund,,ja
+tcb2526-ba-88,Autograph,88,Jens Stage,SV Werder Bremen,,ja
+tcb2526-ba-89,Autograph,89,James Sands,FC St. Pauli,,ja
+tcb2526-ba-90,Autograph,90,Jae-sung Lee,1. FSV Mainz 05,,ja
+tcb2526-ba-91,Autograph,91,Josip Stanišić,FC Bayern München,,ja
+tcb2526-ba-92,Autograph,92,Jonathan Tah,FC Bayern München,,ja
+tcb2526-ba-93,Autograph,93,Karim Adeyemi,Borussia Dortmund,,ja
+tcb2526-ba-94,Autograph,94,Krassimir Balakov,VfB Stuttgart,,ja
+tcb2526-ba-95,Autograph,95,Karim Coulibaly,SV Werder Bremen,ja,ja
+tcb2526-ba-96,Autograph,96,Kevin Diks,Borussia Mönchengladbach,,ja
+tcb2526-ba-97,Autograph,97,Konstantinos Koulierakis,VfL Wolfsburg,,ja
+tcb2526-ba-98,Autograph,98,Konrad Laimer,FC Bayern München,,ja
+tcb2526-ba-99,Autograph,99,Kaishu Sano,1. FSV Mainz 05,,ja
+tcb2526-ba-100,Autograph,100,Keven Schlotterbeck,FC Augsburg,,ja
+tcb2526-ba-101,Autograph,101,Leon Avdullahu,TSG 1899 Hoffenheim,ja,ja
+tcb2526-ba-102,Autograph,102,Luis Díaz,FC Bayern München,,ja
+tcb2526-ba-103,Autograph,103,Lennard Maloney,1. FSV Mainz 05,,ja
+tcb2526-ba-104,Autograph,104,Lennart Karl,FC Bayern München,ja,ja
+tcb2526-ba-105,Autograph,105,Lovro Majer,VfL Wolfsburg,,ja
+tcb2526-ba-106,Autograph,106,Linton Maina,1. FC Köln,,ja
+tcb2526-ba-107,Autograph,107,Louis Oppie,FC St. Pauli,ja,ja
+tcb2526-ba-108,Autograph,108,Leopold Querfeld,1. FC Union Berlin,,ja
+tcb2526-ba-109,Autograph,109,Lukas Ullrich,Borussia Mönchengladbach,,ja
+tcb2526-ba-110,Autograph,110,Luka Vušković,Hamburger SV,ja,ja
+tcb2526-ba-111,Autograph,111,Mohammed Amoura,VfL Wolfsburg,,ja
+tcb2526-ba-112,Autograph,112,Maximilian Beier,Borussia Dortmund,,ja
+tcb2526-ba-113,Autograph,113,Marius Bülter,1. FC Köln,,ja
+tcb2526-ba-114,Autograph,114,Muhammed Damar,TSG 1899 Hoffenheim,,ja
+tcb2526-ba-115,Autograph,115,Max Finkgräfe,RB Leipzig,,ja
+tcb2526-ba-116,Autograph,116,Marco Friedl,SV Werder Bremen,,ja
+tcb2526-ba-117,Autograph,117,Mario Götze,Eintracht Frankfurt,,ja
+tcb2526-ba-118,Autograph,118,Matthias Ginter,SC Freiburg,,ja
+tcb2526-ba-119,Autograph,119,Marco Grüll,SV Werder Bremen,,ja
+tcb2526-ba-120,Autograph,120,Mathias Honsak,1. FC Heidenheim,,ja
+tcb2526-ba-121,Autograph,121,Moritz Jenz,VfL Wolfsburg,,ja
+tcb2526-ba-122,Autograph,122,Minjae Kim,FC Bayern München,,ja
+tcb2526-ba-123,Autograph,123,Mert Kömür,FC Augsburg,,ja
+tcb2526-ba-124,Autograph,124,Miroslav Klose,SV Werder Bremen,,ja
+tcb2526-ba-125,Autograph,125,Miro Muheim,Hamburger SV,,ja
+tcb2526-ba-126,Autograph,126,Max Moerstedt,TSG 1899 Hoffenheim,,ja
+tcb2526-ba-127,Autograph,127,Michael Olise,FC Bayern München,,ja
+tcb2526-ba-128,Autograph,128,Mladen Petrić,Hamburger SV,,ja
+tcb2526-ba-129,Autograph,129,Malik Tillman,Bayer 04 Leverkusen,,ja
+tcb2526-ba-130,Autograph,130,Martin Terrier,Bayer 04 Leverkusen,,ja
+tcb2526-ba-131,Autograph,131,Marius Wolf,FC Augsburg,,ja
+tcb2526-ba-132,Autograph,132,Maximilian Wöber,SV Werder Bremen,,ja
+tcb2526-ba-133,Autograph,133,Noah Atubolu,SC Freiburg,,ja
+tcb2526-ba-134,Autograph,134,Naldo,SV Werder Bremen,,ja
+tcb2526-ba-135,Autograph,135,Nadiem Amiri,1. FSV Mainz 05,,ja
+tcb2526-ba-136,Autograph,136,Nathaniel Brown,Eintracht Frankfurt,,ja
+tcb2526-ba-137,Autograph,137,Noahkai Banks,FC Augsburg,,ja
+tcb2526-ba-138,Autograph,138,Niklas Beste,SC Freiburg,,ja
+tcb2526-ba-139,Autograph,139,Nicolas Capaldo,Hamburger SV,,ja
+tcb2526-ba-140,Autograph,140,Nnamdi Collins,Eintracht Frankfurt,,ja
+tcb2526-ba-141,Autograph,141,Noah Darvich,VfB Stuttgart,,ja
+tcb2526-ba-142,Autograph,142,Nicolas Jackson,FC Bayern München,,ja
+tcb2526-ba-143,Autograph,143,Nico Schlotterbeck,Borussia Dortmund,,ja
+tcb2526-ba-144,Autograph,144,Nicolas Seiwald,RB Leipzig,,ja
+tcb2526-ba-145,Autograph,145,Nelson Weiper,1. FSV Mainz 05,,ja
+tcb2526-ba-146,Autograph,146,Oliver Burke,1. FC Union Berlin,,ja
+tcb2526-ba-147,Autograph,147,Ousmane Diallo,Borussia Dortmund,ja,ja
+tcb2526-ba-148,Autograph,148,Patrice Čović,SV Werder Bremen,ja,ja
+tcb2526-ba-149,Autograph,149,Pascal Groß,Borussia Dortmund,,ja
+tcb2526-ba-150,Autograph,150,Philipp Lienhart,SC Freiburg,,ja
+tcb2526-ba-151,Autograph,151,Patrick Mainka,1. FC Heidenheim,,ja
+tcb2526-ba-152,Autograph,152,Paul Nebel,1. FSV Mainz 05,,ja
+tcb2526-ba-153,Autograph,153,Patrik Schick,Bayer 04 Leverkusen,,ja
+tcb2526-ba-154,Autograph,154,Philipp Sander,Borussia Mönchengladbach,,ja
+tcb2526-ba-155,Autograph,155,Phillip Tietz,FC Augsburg,,ja
+tcb2526-ba-156,Autograph,156,Patrick Wimmer,VfL Wolfsburg,,ja
+tcb2526-ba-157,Autograph,157,Ragnar Ache,1. FC Köln,,ja
+tcb2526-ba-158,Autograph,158,Robert Andrich,Bayer 04 Leverkusen,,ja
+tcb2526-ba-159,Autograph,159,Rômulo Cardoso,RB Leipzig,ja,ja
+tcb2526-ba-160,Autograph,160,Robert Glatzel,Hamburger SV,,ja
+tcb2526-ba-161,Autograph,161,Rasmus Kristensen,Eintracht Frankfurt,,ja
+tcb2526-ba-162,Autograph,162,Robin Koch,Eintracht Frankfurt,,ja
+tcb2526-ba-163,Autograph,163,Rayan Philippe,Hamburger SV,ja,ja
+tcb2526-ba-164,Autograph,164,Rocco Reitz,Borussia Mönchengladbach,,ja
+tcb2526-ba-165,Autograph,165,Romano Schmid,SV Werder Bremen,,ja
+tcb2526-ba-166,Autograph,166,Rudi Völler,SV Werder Bremen,,ja
+tcb2526-ba-167,Autograph,167,Ransford-Yeboah Königsdörffer,Hamburger SV,,ja
+tcb2526-ba-168,Autograph,168,Skelly Alvero,SV Werder Bremen,,ja
+tcb2526-ba-169,Autograph,169,Samuel Essende,FC Augsburg,,ja
+tcb2526-ba-170,Autograph,170,Saïd El Mala,1. FC Köln,ja,ja
+tcb2526-ba-171,Autograph,171,Serhou Guirassy,Borussia Dortmund,,ja
+tcb2526-ba-172,Autograph,172,Sota Kawasaki,1. FSV Mainz 05,,ja
+tcb2526-ba-173,Autograph,173,Shinji Kagawa,Borussia Dortmund,,ja
+tcb2526-ba-174,Autograph,174,Sami Khedira,VfB Stuttgart,,ja
+tcb2526-ba-175,Autograph,175,Stefan Kießling,Bayer 04 Leverkusen,,ja
+tcb2526-ba-176,Autograph,176,Shuto Machino,Borussia Mönchengladbach,,ja
+tcb2526-ba-177,Autograph,177,Tom Bischof,FC Bayern München,,ja
+tcb2526-ba-178,Autograph,178,Torsten Frings,SV Werder Bremen,,ja
+tcb2526-ba-179,Autograph,179,Tidiam Gomis,RB Leipzig,ja,ja
+tcb2526-ba-180,Autograph,180,Tim Kleindienst,Borussia Mönchengladbach,,ja
+tcb2526-ba-181,Autograph,181,Thomas Müller,FC Bayern München,,ja
+tcb2526-ba-182,Autograph,182,Tom Rothe,1. FC Union Berlin,,ja
+tcb2526-ba-183,Autograph,183,Uli Hoeneß,FC Bayern München,,ja
+tcb2526-ba-184,Autograph,184,Victor Boniface,SV Werder Bremen,,ja
+tcb2526-ba-185,Autograph,185,Vincenzo Grifo,SC Freiburg,,ja
+tcb2526-ba-186,Autograph,186,Vinicius Souza,VfL Wolfsburg,,ja
+tcb2526-ba-187,Autograph,187,Waldemar Anton,Borussia Dortmund,,ja
+tcb2526-ba-188,Autograph,188,Wael Mohya,Borussia Mönchengladbach,ja,ja
+tcb2526-ba-189,Autograph,189,Xaver Schlager,RB Leipzig,,ja
+tcb2526-ba-190,Autograph,190,Yan Diomande,RB Leipzig,ja,ja
+tcb2526-ba-191,Autograph,191,Yussuf Poulsen,Hamburger SV,,ja
+tcb2526-ba-192,Autograph,192,Yuito Suzuki,SC Freiburg,,ja
+tcb2526-da-1,Dual Autographs,1,Jude Bellingham / Jobe Bellingham,Borussia Dortmund,,ja
+tcb2526-da-2,Dual Autographs,2,Michael Olise / Lennart Karl,FC Bayern München,,ja
+tcb2526-da-3,Dual Autographs,3,Yan Diomande / Ezechiel Banzuzi,RB Leipzig,,ja
+tcb2526-da-4,Dual Autographs,4,Franz Beckenbauer / Thomas Müller,FC Bayern München,,ja
+tcb2526-da-5,Dual Autographs,5,Jamal Musiala / Malik Tillman,FC Bayern München,,ja
+tcb2526-da-6,Dual Autographs,6,Karim Adeyemi / Johan Bakayoko,Borussia Dortmund,,ja
+tcb2526-da-7,Dual Autographs,7,Javi Martínez / Arturo Vidal,FC Bayern München,,ja
+tcb2526-da-8,Dual Autographs,8,Harry Kane / Robert Lewandowski,FC Bayern München,,ja
+tcb2526-da-9,Dual Autographs,9,Ousmane Dembélé / Ousmane Diallo,Borussia Dortmund,,ja
+tcb2526-da-10,Dual Autographs,10,Mladen Petrić / Ivan Rakitić,Hamburger SV,,ja
+tcb2526-da-11,Dual Autographs,11,Patrik Schick / Serhou Guirassy,Bayer 04 Leverkusen,,ja
+tcb2526-da-12,Dual Autographs,12,Erling Haaland / Florian Wirtz,Borussia Dortmund,,ja
+tcb2526-da-13,Dual Autographs,13,David Alaba / Franck Ribéry,FC Bayern München,,ja
+tcb2526-da-14,Dual Autographs,14,Naldo / Torsten Frings,SV Werder Bremen,,ja
+tcb2526-da-15,Dual Autographs,15,Pierre-Emerick Aubameyang / Marco Reus,Borussia Dortmund,,ja
+tcb2526-ta-1,Triple Autographs,1,Jobe Bellingham / Lennart Karl / Yan Diomande,Borussia Dortmund,,ja
+tcb2526-ta-2,Triple Autographs,2,Mladen Petrić / Rafael van der Vaart / Heung-Min Son,Hamburger SV,,ja
+tcb2526-ta-3,Triple Autographs,3,Ousmane Dembélé / Michael Olise / Franck Ribéry,Borussia Dortmund,,ja
+tcb2526-ta-4,Triple Autographs,4,Luis Díaz / Michael Olise / Jamal Musiala,FC Bayern München,,ja
+tcb2526-ta-5,Triple Autographs,5,Philipp Lahm / Sami Khedira / Thomas Müller,FC Bayern München,,ja
+tcb2526-ta-6,Triple Autographs,6,Max Moerstedt / Noah Darvich / Assan Ouédraogo,TSG 1899 Hoffenheim,,ja
+tcb2526-ta-7,Triple Autographs,7,Krassimir Balakov / Fredi Bobic / Giovane Élber,VfB Stuttgart,,ja
+tcb2526-ta-8,Triple Autographs,8,Toni Kroos / Michael Ballack / Bastian Schweinsteiger,FC Bayern München,,ja
+tcb2526-ta-9,Triple Autographs,9,Rudi Völler / Franz Beckenbauer / Lothar Matthäus,SV Werder Bremen,,ja
+tcb2526-css-1,Chrome Superior Signatures,1,Lennart Karl,FC Bayern München,ja,ja
+tcb2526-css-2,Chrome Superior Signatures,2,Harry Kane,FC Bayern München,,ja
+tcb2526-css-3,Chrome Superior Signatures,3,Serhou Guirassy,Borussia Dortmund,,ja
+tcb2526-css-4,Chrome Superior Signatures,4,Jamal Musiala,FC Bayern München,,ja
+tcb2526-css-5,Chrome Superior Signatures,5,Nathaniel Brown,Eintracht Frankfurt,,ja
+tcb2526-css-6,Chrome Superior Signatures,6,Nico Schlotterbeck,Borussia Dortmund,,ja
+tcb2526-csl-1,Chrome Superior Signatures Legends,1,Toni Kroos,FC Bayern München,,ja
+tcb2526-csl-2,Chrome Superior Signatures Legends,2,Miroslav Klose,1. FC Kaiserslautern,,ja
+tcb2526-csl-3,Chrome Superior Signatures Legends,3,Raúl,FC Schalke 04,,ja
+tcb2526-csl-4,Chrome Superior Signatures Legends,4,Mladen Petrić,Hamburger SV,,ja
+tcb2526-csl-5,Chrome Superior Signatures Legends,5,Hakan Çalhanoğlu,Bayer 04 Leverkusen,,ja
+tcb2526-csl-6,Chrome Superior Signatures Legends,6,Heung-Min Son,Hamburger SV,,ja
+tcb2526-csl-7,Chrome Superior Signatures Legends,7,Luca Toni,FC Bayern München,,ja
+tcb2526-csl-8,Chrome Superior Signatures Legends,8,Gerald Asamoah,FC Schalke 04,,ja
+tcb2526-csl-9,Chrome Superior Signatures Legends,9,Thomas Müller,FC Bayern München,,ja
+tcb2526-csl-10,Chrome Superior Signatures Legends,10,Oliver Neuville,Borussia Mönchengladbach,,ja
+tcb2526-csl-11,Chrome Superior Signatures Legends,11,Alexander Meier,Eintracht Frankfurt,,ja
+tcb2526-ga-1,Gold Magic Autographs,1,Mladen Petrić,Hamburger SV,,ja
+tcb2526-ga-2,Gold Magic Autographs,2,Malik Tillman,Bayer 04 Leverkusen,,ja
+tcb2526-ga-3,Gold Magic Autographs,3,Serhou Guirassy,Borussia Dortmund,,ja
+tcb2526-ga-4,Gold Magic Autographs,4,Ousmane Diallo,Borussia Dortmund,ja,ja
+tcb2526-ga-5,Gold Magic Autographs,5,Jobe Bellingham,Borussia Dortmund,ja,ja
+tcb2526-ga-6,Gold Magic Autographs,6,Luis Díaz,FC Bayern München,,ja
+tcb2526-ga-7,Gold Magic Autographs,7,Michael Olise,FC Bayern München,,ja
+tcb2526-ga-8,Gold Magic Autographs,8,Antonio Nusa,RB Leipzig,,ja
+tcb2526-ga-9,Gold Magic Autographs,9,Johan Bakayoko,RB Leipzig,,ja
+tcb2526-ga-10,Gold Magic Autographs,10,Patrik Schick,Bayer 04 Leverkusen,,ja
+tcb2526-ga-11,Gold Magic Autographs,11,Franz Beckenbauer,FC Bayern München,,ja
+tcb2526-ga-12,Gold Magic Autographs,12,Lennart Karl,FC Bayern München,ja,ja
+tcb2526-ga-13,Gold Magic Autographs,13,Christian Kofane,Bayer 04 Leverkusen,ja,ja
+tcb2526-ga-14,Gold Magic Autographs,14,Raúl,FC Schalke 04,,ja
+tcb2526-ga-15,Gold Magic Autographs,15,Jamal Musiala,FC Bayern München,,ja
+tcb2526-ga-16,Gold Magic Autographs,16,Rudi Völler,SV Werder Bremen,,ja
+tcb2526-ga-17,Gold Magic Autographs,17,Luka Vušković,Hamburger SV,ja,ja
+tcb2526-ga-18,Gold Magic Autographs,18,Fisnik Asllani,TSG 1899 Hoffenheim,ja,ja
+tcb2526-ga-19,Gold Magic Autographs,19,Alexander Meier,Eintracht Frankfurt,,ja
 insert-electrified-1,Electrified,1,Alexander Røssing-Lelesiit,Hamburger SV,,
 insert-electrified-2,Electrified,2,Daniel Svensson,Borussia Dortmund,,
 insert-electrified-3,Electrified,3,Finn Jeltsch,VfB Stuttgart,,

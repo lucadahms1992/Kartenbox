@@ -55,6 +55,12 @@ const PARALLEL_COLORS = {
   'Orange Refractor': '#E2711D',
   'Black Refractor': '#1C1A15',
   'Red Refractor': '#C1272D',
+  'Green Sapphire': '#0C8A46',
+  'Yellow Sapphire': '#E8C547',
+  'Gold Sapphire': '#C9A227',
+  'Orange Sapphire': '#E2711D',
+  'Black Sapphire': '#1C1A15',
+  'Red Sapphire': '#C1272D',
 };
 
 // Der Katalog (Sets, Karten, Parallelen) liegt in Supabase und wird aus den CSV-Dateien in
@@ -135,7 +141,7 @@ const MY_OWNED = [
   { id: 'tcb2526-81-orangerefractor-11-auto', cond: 'PSA 9', price: 65, estValue: 95, sellPrice: null, isPublic: true },
   { id: 'tcb2526-101-orangerefractor-2-auto', cond: 'Roh / ungeprüft', price: 0, estValue: 0, sellPrice: null, isPublic: true },
   { id: 'tcb2526-96-purplerefractor-41', cond: 'Roh / ungeprüft', price: 3, estValue: 3, sellPrice: null, isPublic: true },
-  { id: 'hk-auto-1', cond: 'PSA 10', price: 890, estValue: 1450, sellPrice: null, isPublic: false },
+  { id: 'hk-auto', cond: 'PSA 10', price: 890, estValue: 1450, sellPrice: null, isPublic: false },
 ];
 
 const OTHERS = [
@@ -155,7 +161,7 @@ function formatSerial(entry) {
 }
 
 function rarityStyle(rarity, auto) {
-  if (auto || rarity.includes('SuperFractor') || rarity === 'FrozenFractor') {
+  if (auto || rarity.includes('SuperFractor') || rarity.includes('Padparadscha') || rarity === 'FrozenFractor') {
     return { border: `2px solid ${C.gold}`, glow: true };
   }
   const family = Object.keys(PARALLEL_COLORS).find((key) => rarity.startsWith(key) || rarity.endsWith(` ${key}`));
@@ -793,7 +799,6 @@ export default function KartenboxPrototype() {
   const [bulkPool, setBulkPool] = useState('Base');
   const [bulkRarity, setBulkRarity] = useState('Base');
   const [bulkPlayerSearch, setBulkPlayerSearch] = useState('');
-  const [bulkAuto, setBulkAuto] = useState('ohne');
   const [bulkSelected, setBulkSelected] = useState({});
   const [shuffleSeed, setShuffleSeed] = useState(0);
   const [addForm, setAddForm] = useState({ player: '', season: '2025/26', setId: DEFAULT_SET_ID, rarity: 'Base', serialNum: '', serialTotal: '', auto: false, price: '', sellPrice: '', isPublic: true });
@@ -873,8 +878,6 @@ export default function KartenboxPrototype() {
     if (!bulkPoolInfo) return [];
     const q = bulkPlayerSearch.trim().toLowerCase();
     const poolCards = bulkPoolInfo.cards.filter((c) => !q || c.player.toLowerCase().includes(q));
-    // Die Autogramm-Achse gibt es nur beim Base-Set; Autogramm-Pools sind von sich aus signiert
-    const autoFlags = !bulkIsBasePool ? [false] : bulkAuto === 'beide' ? [false, true] : [bulkAuto === 'mit'];
 
     // null steht für die Grundkarte des Pools (Base-Karte bzw. Insert ohne Parallele)
     const tiers = bulkRarity === 'Alle' ? [null, ...bulkTiers]
@@ -894,12 +897,12 @@ export default function KartenboxPrototype() {
           ? Array.from({ length: print }, (_, i) => ({ ...template, id: `${template.id}-${i + 1}`, num: i + 1 }))
           : [template];
         variants.forEach((v) => {
-          autoFlags.forEach((auto) => rows.push(auto ? { ...v, id: `${v.id}-auto`, auto: true } : v));
+          rows.push(v);
         });
       });
     });
     return rows;
-  }, [bulkPoolInfo, bulkIsBasePool, bulkTiers, bulkRarity, bulkPlayerSearch, bulkAuto]);
+  }, [bulkPoolInfo, bulkTiers, bulkRarity, bulkPlayerSearch]);
   const bulkSelectedCount = Object.keys(bulkSelected).length;
 
   function toggleBulk(entry) {
@@ -1490,24 +1493,6 @@ export default function KartenboxPrototype() {
                   />
                 </div>
 
-                {bulkIsBasePool && (
-                <div className="flex items-center gap-1 rounded-full p-1 w-fit flex-wrap" style={{ background: C.surfaceLight, border: `1px solid ${C.border}` }}>
-                  {[
-                    { key: 'ohne', label: 'Ohne Autogramm' },
-                    { key: 'mit', label: 'Mit Autogramm' },
-                    { key: 'beide', label: 'Beide zeigen' },
-                  ].map(({ key, label }) => (
-                    <button
-                      key={key}
-                      onClick={() => setBulkAuto(key)}
-                      className="px-3 py-1 rounded-full text-xs font-semibold"
-                      style={{ background: bulkAuto === key ? C.red : 'transparent', color: bulkAuto === key ? '#FFFCF2' : C.muted }}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                )}
 
                 {bulkSerialPrint > 1 && !bulkPlayerSearch.trim() && (
                   <div style={{ color: C.muted, fontSize: '10px', marginTop: '-6px' }}>
