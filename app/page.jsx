@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { buildCatalogue, poolKey, tierSlug } from '../lib/catalog.mjs';
 import { Search, Plus, Users, X, Trash2, ChevronLeft, Sparkles, LayoutGrid, ShieldCheck, Lock, Camera, MapPin, User, LogOut, Mail, KeyRound, Star } from 'lucide-react';
 
 const C = {
@@ -42,43 +43,6 @@ const CLUBS = {
   '1. FC Kaiserslautern': { p: '#DD0000', s: '#FFFFFF' },
 };
 
-// Echte Seltenheiten/Parallel-Bezeichnungen aus der 2025-26 Topps Chrome Bundesliga Checkliste
-// (checklistinsider.com, Stand 07.05.2026). "Wave"-Varianten existieren farblich zu jeder
-// Refractor-Stufe (z.B. "Blue Wave Refractor /150") und werden über den "Wave Refractor"-Filter
-// erfasst, "Lava"-Varianten analog über den "Lava Refractor"-Filter. Mini-Diamond-Varianten
-// (nur Value-Boxen) sind auf Anfrage ergänzbar.
-const RARITY_ORDER = [
-  'Base',
-  'Aqua Refractor',
-  'Blue Refractor',
-  'Green Refractor',
-  'Purple Refractor',
-  'ToppsFractor',
-  'Gold Refractor',
-  'White Refractor',
-  'Orange Refractor',
-  'Black Refractor',
-  'Red Refractor',
-  'Wave Refractor',
-  'Lava Refractor',
-  'FrozenFractor',
-  'SuperFractor',
-  'Autograph',
-  'Electrified',
-  'Illumination',
-  'Ornaments',
-  'Ultrabeam',
-  'Wild Jungle',
-  'Club Logo',
-  'Black Spectrum Limited Edition',
-  'Helix',
-  'Shadow Etch',
-  'Anime',
-  'All-Etch Rookie Rush',
-  "Let's Go",
-  'Meisterschale',
-];
-
 // Farbe je Parallel-Familie fürs Karten-Rahmen-Styling — orientiert an der echten Refractor-Farbe.
 const PARALLEL_COLORS = {
   'Aqua Refractor': '#3FBFBF',
@@ -93,465 +57,47 @@ const PARALLEL_COLORS = {
   'Red Refractor': '#C1272D',
 };
 
-// Echte Gesamtauflagen je Parallel-Stufe (Topps Chrome Bundesliga 25/26). SuperFractor ist
-// immer 1/1. Bei allen anderen Seltenheiten (Wave Refractor, FrozenFractor, Insert-Sets,
-// Autograph) variiert die Auflage je Karte, deshalb dort keine feste Vorgabe.
-const FIXED_PRINT_RUNS = {
-  'Aqua Refractor': 199,
-  'Blue Refractor': 150,
-  'Green Refractor': 99,
-  'Purple Refractor': 75,
-  'ToppsFractor': 52,
-  'Gold Refractor': 50,
-  'White Refractor': 30,
-  'Orange Refractor': 25,
-  'Black Refractor': 10,
-  'Red Refractor': 5,
-  'SuperFractor': 1,
-  'Aqua Wave Refractor': 199,
-  'Blue Wave Refractor': 150,
-  'Green Wave Refractor': 99,
-  'Purple Wave Refractor': 75,
-  'Gold Wave Refractor': 50,
-  'Orange Wave Refractor': 25,
-  'Black Wave Refractor': 10,
-  'Red Wave Refractor': 5,
-  'Blue Lava Refractor': 150,
-  'Green Lava Refractor': 99,
-  'Purple Lava Refractor': 75,
-  'Gold Lava Refractor': 50,
-  'Orange Lava Refractor': 25,
-  'Black Lava Refractor': 10,
-  'Red Lava Refractor': 5,
-};
+// Der Katalog (Sets, Karten, Parallelen) liegt in Supabase und wird aus den CSV-Dateien in
+// `catalog/` importiert (scripts/import-catalog.mjs). Beim Start wird er einmal geladen.
+// CAT enthält die unveränderten Vorlagen, CATALOGUE eine Kopie, die danach noch um
+// Nutzerkarten und gezogene Exemplare wächst.
+let CAT = buildCatalogue({ sets: [], pools: [], parallels: [], cards: [] });
+const CATALOGUE = [];
 
-// Größte Anbieter für Fußball-Sammelkarten + ihre wichtigsten Sets der letzten Saisons.
-// Topps hält die offizielle Bundesliga-Lizenz seit 2008/09 sowie UEFA Champions League;
-// Panini ist der zweite große Anbieter (Adrenalyn XL, Prizm, Donruss/Optic, Top Class).
-const SETS = [
-  { id: 's1', name: 'Topps Chrome Bundesliga 25/26', manufacturer: 'Topps', year: '2025/26' },
-  { id: 's2', name: 'Topps Match Attax Bundesliga 25/26', manufacturer: 'Topps', year: '2025/26' },
-  { id: 's3', name: 'Topps Finest Bundesliga 24/25', manufacturer: 'Topps', year: '2024/25' },
-  { id: 's4', name: 'Topps Match Attax UEFA Champions League 25/26', manufacturer: 'Topps', year: '2025/26' },
-  { id: 's5', name: 'Topps Museum Collection Bundesliga 24/25', manufacturer: 'Topps', year: '2024/25' },
-  { id: 's6', name: 'Panini Adrenalyn XL Bundesliga 25/26', manufacturer: 'Panini', year: '2025/26' },
-  { id: 's7', name: 'Panini Donruss / Optic Bundesliga 24/25', manufacturer: 'Panini', year: '2024/25' },
-  { id: 's8', name: 'Panini Prizm UEFA Champions League 25/26', manufacturer: 'Panini', year: '2025/26' },
-  { id: 's9', name: 'Panini FIFA Top Class 2025', manufacturer: 'Panini', year: '2025' },
-];
+// Aktuelles Hauptset (Topps Chrome Bundesliga 25/26) als Vorauswahl in den Formularen
+const DEFAULT_SET_ID = 's1';
 
-// Erzeugt alle Exemplare einer limitierten Auflage (z. B. 1/25 bis 25/25) als einzelne
-// Katalogeinträge – jede Seriennummer ist eine eigene, einzigartige physische Karte.
-function generateSerialFamily({ prefix, print, ...base }) {
-  return Array.from({ length: print }, (_, i) => ({ id: `${prefix}${i + 1}`, ...base, num: i + 1, print }));
+async function fetchAll(table, orderColumns) {
+  const rows = [];
+  for (let from = 0; ; from += 1000) {
+    let query = supabase.from(table).select('*');
+    orderColumns.forEach((col) => { query = query.order(col); });
+    const { data, error } = await query.range(from, from + 999);
+    if (error) throw new Error(`${table}: ${error.message}`);
+    rows.push(...data);
+    if (data.length < 1000) return rows;
+  }
 }
 
-const HARRY_KANE_AUTO = generateSerialFamily({
-  prefix: 'hk-auto-',
-  player: 'Harry Kane',
-  club: 'FC Bayern München',
-  pos: 'ST',
-  season: '2025/26',
-  setId: 's1',
-  rarity: 'Autograph',
-  auto: true,
-  print: 25,
-});
-
-// Quelle: checklistinsider.com, "2025-26 Topps Chrome Bundesliga Soccer Checklist Guide"
-// (Stand 07.05.2026) — komplettes Base Set, 100 Karten.
-const BASE_CARDS = [
-  { id: 'tcb2526-1', player: 'Chrislain Matsima', club: 'FC Augsburg', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 1, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-2', player: 'Mert Kömür', club: 'FC Augsburg', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 2, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-3', player: 'Alexis Claude-Maurice', club: 'FC Augsburg', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 3, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-4', player: 'Ismaël Gharbi', club: 'FC Augsburg', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 4, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-5', player: 'Samuel Essende', club: 'FC Augsburg', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 5, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-6', player: 'Tom Rothe', club: '1. FC Union Berlin', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 6, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-7', player: 'Leopold Querfeld', club: '1. FC Union Berlin', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 7, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-8', player: 'Ilyas Ansah', club: '1. FC Union Berlin', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 8, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-9', player: 'Oliver Burke', club: '1. FC Union Berlin', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 9, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-10', player: 'Andrej Ilić', club: '1. FC Union Berlin', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 10, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-11', player: 'Victor Boniface', club: '1. FC Union Berlin', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 11, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-12', player: 'Yukinari Sugawara', club: 'SV Werder Bremen', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 12, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-13', player: 'Karim Coulibaly', club: 'SV Werder Bremen', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 13, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-14', player: 'Patrice Čović', club: 'SV Werder Bremen', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 14, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-15', player: 'Cameron Puertas', club: 'SV Werder Bremen', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 15, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-16', player: 'Daniel Svensson', club: 'Borussia Dortmund', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 16, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-17', player: 'Nico Schlotterbeck', club: 'Borussia Dortmund', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 17, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-18', player: 'Jobe Bellingham', club: 'Borussia Dortmund', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 18, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-19', player: 'Karim Adeyemi', club: 'Borussia Dortmund', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 19, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-20', player: 'Ousmane Diallo', club: 'Borussia Dortmund', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 20, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-21', player: 'Carney Chukwuemeka', club: 'Borussia Dortmund', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 21, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-22', player: 'Serhou Guirassy', club: 'Borussia Dortmund', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 22, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-23', player: 'Nathaniel Brown', club: 'Eintracht Frankfurt', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 23, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-24', player: 'Ritsu Doan', club: 'Eintracht Frankfurt', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 24, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-25', player: 'Hugo Larsson', club: 'Eintracht Frankfurt', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 25, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-26', player: 'Jean-Matteo Bahoya', club: 'Eintracht Frankfurt', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 26, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-27', player: 'Can Uzun', club: 'Eintracht Frankfurt', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 27, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-28', player: 'Jonathan Burkardt', club: 'Eintracht Frankfurt', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 28, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-29', player: 'Noah Atubolu', club: 'SC Freiburg', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 29, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-30', player: 'Cyriaque Irié', club: 'SC Freiburg', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 30, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-31', player: 'Johan Manzambi', club: 'SC Freiburg', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 31, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-32', player: 'Yuito Suzuki', club: 'SC Freiburg', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 32, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-33', player: 'Igor Matanović', club: 'SC Freiburg', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 33, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-34', player: 'Wisdom Mike', club: 'FC Bayern München', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 34, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-35', player: 'Luka Vušković', club: 'Hamburger SV', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 35, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-36', player: 'Fabio Vieira', club: 'Hamburger SV', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 36, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-37', player: 'Albert Lokonga', club: 'Hamburger SV', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 37, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-38', player: 'Jean-Luc Dompé', club: 'Hamburger SV', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 38, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-39', player: 'Ransford-Yeboah Königsdörffer', club: 'Hamburger SV', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 39, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-40', player: 'Patrick Mainka', club: '1. FC Heidenheim', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 40, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-41', player: 'Diant Ramaj', club: '1. FC Heidenheim', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 41, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-42', player: 'Mathias Honsak', club: '1. FC Heidenheim', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 42, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-43', player: 'Arijon Ibrahimović', club: '1. FC Heidenheim', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 43, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-44', player: 'Budu Zivzivadze', club: '1. FC Heidenheim', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 44, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-45', player: 'Leon Avdullahu', club: 'TSG 1899 Hoffenheim', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 45, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-46', player: 'Fisnik Asllani', club: 'TSG 1899 Hoffenheim', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 46, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-47', player: 'Bazoumana Touré', club: 'TSG 1899 Hoffenheim', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 47, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-48', player: 'Muhammed Damar', club: 'TSG 1899 Hoffenheim', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 48, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-49', player: 'Max Moerstedt', club: 'TSG 1899 Hoffenheim', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 49, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-50', player: 'Saïd El Mala', club: '1. FC Köln', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 50, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-51', player: 'Ísak Jóhannesson', club: '1. FC Köln', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 51, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-52', player: 'Rav van den Berg', club: '1. FC Köln', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 52, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-53', player: 'Ragnar Ache', club: '1. FC Köln', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 53, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-54', player: 'Eric Martel', club: '1. FC Köln', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 54, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-55', player: 'Rômulo Cardoso', club: 'RB Leipzig', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 55, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-56', player: 'Ezechiel Banzuzi', club: 'RB Leipzig', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 56, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-57', player: 'Assan Ouedraogo', club: 'RB Leipzig', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 57, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-58', player: 'Johan Bakayoko', club: 'RB Leipzig', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 58, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-59', player: 'Yan Diomande', club: 'RB Leipzig', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 59, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-60', player: 'Conrad Harder', club: 'RB Leipzig', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 60, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-61', player: 'Antonio Nusa', club: 'RB Leipzig', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 61, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-62', player: 'Jarell Quansah', club: 'Bayer 04 Leverkusen', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 62, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-63', player: 'Axel Tape', club: 'Bayer 04 Leverkusen', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 63, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-64', player: 'Ernest Poku', club: 'Bayer 04 Leverkusen', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 64, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-65', player: 'Malik Tillman', club: 'Bayer 04 Leverkusen', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 65, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-66', player: 'Eliesse Ben Seghir', club: 'Bayer 04 Leverkusen', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 66, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-67', player: 'Christian Kofane', club: 'Bayer 04 Leverkusen', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 67, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-68', player: 'Claudio Echeverri', club: 'Bayer 04 Leverkusen', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 68, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-69', player: 'Kaishu Sano', club: '1. FSV Mainz 05', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 69, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-70', player: 'Nadiem Amiri', club: '1. FSV Mainz 05', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 70, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-71', player: 'Sota Kawasaki', club: '1. FSV Mainz 05', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 71, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-72', player: 'Benedict Hollerbach', club: '1. FSV Mainz 05', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 72, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-73', player: 'Paul Nebel', club: '1. FSV Mainz 05', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 73, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-74', player: 'Kevin Diks', club: 'Borussia Mönchengladbach', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 74, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-75', player: 'Rocco Reitz', club: 'Borussia Mönchengladbach', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 75, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-76', player: 'Jens Castrop', club: 'Borussia Mönchengladbach', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 76, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-77', player: 'Wael Mohya', club: 'Borussia Mönchengladbach', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 77, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-78', player: 'Tim Kleindienst', club: 'Borussia Mönchengladbach', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 78, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-79', player: 'Nicolas Jackson', club: 'FC Bayern München', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 79, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-80', player: 'Michael Olise', club: 'FC Bayern München', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 80, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-81', player: 'Jamal Musiala', club: 'FC Bayern München', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 81, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-82', player: 'Lennart Karl', club: 'FC Bayern München', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 82, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-83', player: 'Luis Díaz', club: 'FC Bayern München', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 83, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-84', player: 'Harry Kane', club: 'FC Bayern München', pos: 'ST', season: '2025/26', setId: 's1', rarity: 'Base', num: 84, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-85', player: 'Joshua Kimmich', club: 'FC St. Pauli', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 85, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-86', player: 'Eric Smith', club: 'FC St. Pauli', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 86, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-87', player: 'Louis Oppie', club: 'FC St. Pauli', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 87, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-88', player: 'Joel Chima Fujita', club: 'FC St. Pauli', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 88, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-89', player: 'Danel Sinani', club: 'FC St. Pauli', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 89, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-90', player: 'Andreas Hountondji', club: 'FC St. Pauli', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 90, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-91', player: 'Chema', club: 'VfB Stuttgart', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 91, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-92', player: 'Angelo Stiller', club: 'VfB Stuttgart', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 92, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-93', player: 'Finn Jeltsch', club: 'VfB Stuttgart', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 93, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-94', player: 'Lazar Jovanović', club: 'VfB Stuttgart', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 94, print: 100, auto: false, rookie: true },
-  { id: 'tcb2526-95', player: 'Bilal El Khannouss', club: 'VfB Stuttgart', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 95, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-96', player: 'Konstantinos Koulierakis', club: 'VfL Wolfsburg', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 96, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-97', player: 'Vinicius Souza', club: 'VfL Wolfsburg', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 97, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-98', player: 'Mohammed Amoura', club: 'VfL Wolfsburg', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 98, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-99', player: 'Adam Daghim', club: 'VfL Wolfsburg', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 99, print: 100, auto: false, rookie: false },
-  { id: 'tcb2526-100', player: 'Christian Eriksen', club: 'VfL Wolfsburg', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 100, print: 100, auto: false, rookie: false },
-  // Von Nutzer per Foto bestätigt (Orange Refractor Autograph 02/25) — fehlte in der ursprünglich
-  // recherchierten Checkliste, gehört aber nachweislich zum Set.
-  { id: 'tcb2526-101', player: 'Mario Götze', club: 'Eintracht Frankfurt', pos: '', season: '2025/26', setId: 's1', rarity: 'Base', num: 101, print: 100, auto: false, rookie: false },
-];
-
-// Jede der 100 Base-Karten existiert real auch als Refractor-Parallele in mehreren Farbstufen
-// bis hin zur SuperFractor 1/1 — genau wie in einer echten Chrome-Box. Die Seriennummer einer
-// Parallele ist beim Ziehen aus der Packung zufällig, deshalb starten sie als "?" (baseNum
-// verweist weiterhin auf die Checklisten-Position) und lässt sich beim Hinzufügen eintragen.
-const REFRACTOR_TIERS = [
-  { name: 'Aqua Refractor', print: 199 },
-  { name: 'Blue Refractor', print: 150 },
-  { name: 'Green Refractor', print: 99 },
-  { name: 'Purple Refractor', print: 75 },
-  { name: 'ToppsFractor', print: 52 },
-  { name: 'Gold Refractor', print: 50 },
-  { name: 'White Refractor', print: 30 },
-  { name: 'Orange Refractor', print: 25 },
-  { name: 'Black Refractor', print: 10 },
-  { name: 'Red Refractor', print: 5 },
-  { name: 'SuperFractor', print: 1 },
-  { name: 'FrozenFractor', print: null },
-];
-
-// Wave Refractor: Hobby-exklusive Parallele zu jeder Farbstufe, gleiche Auflage wie die
-// jeweilige Basis-Farbe (ToppsFractor, White, SuperFractor und FrozenFractor haben keine Wave-Version).
-const WAVE_TIERS = REFRACTOR_TIERS
-  .filter((t) => !['ToppsFractor', 'White Refractor', 'SuperFractor', 'FrozenFractor'].includes(t.name))
-  .map((t) => ({ name: `${t.name.replace(' Refractor', '')} Wave Refractor`, print: t.print }));
-
-// Lava Refractor: wie Wave, aber erst ab Blue (keine Aqua-Lava).
-const LAVA_TIERS = WAVE_TIERS
-  .filter((t) => t.name !== 'Aqua Wave Refractor')
-  .map((t) => ({ name: t.name.replace('Wave', 'Lava'), print: t.print }));
-
-const ALL_NUMBERED_TIERS = [...REFRACTOR_TIERS, ...WAVE_TIERS, ...LAVA_TIERS];
-
-const tierSlug = (name) => name.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
-
-// Eine Parallele zu einer Karte (Base- oder Insert-Karte). Die ID ist `<Karten-ID>-<Stufe>`;
-// einzelne Exemplare hängen später noch `-<Seriennummer>` an, Autogramme `-auto`.
-function makeParallel(card, tier, rarity = tier.name) {
-  return {
-    ...card,
-    id: `${card.id}-${tierSlug(tier.name)}`,
-    rarity,
-    num: tier.print === 1 ? 1 : null,
-    baseNum: card.baseNum ?? card.num,
-    print: tier.print,
-  };
+// Nur einmal laden: ein zweiter Ladevorgang würde bereits ergänzte Nutzerkarten wieder verwerfen
+// (React ruft Effekte im Entwicklungsmodus doppelt auf).
+let cataloguePromise = null;
+function loadCatalogue() {
+  cataloguePromise ||= (async () => {
+    const [sets, pools, parallels, cards] = await Promise.all([
+      fetchAll('catalog_sets', ['id']),
+      fetchAll('catalog_pools', ['set_id', 'pool']),
+      fetchAll('catalog_parallels', ['set_id', 'pool', 'name']),
+      fetchAll('catalog_cards', ['id']),
+    ]);
+    CAT = buildCatalogue({ sets, pools, parallels, cards });
+    if (CAT.errors.length) console.warn('Katalog-Fehler:', CAT.errors);
+    CATALOGUE.splice(0, CATALOGUE.length, ...CAT.catalogue.map((c) => ({ ...c })));
+  })().catch((e) => { cataloguePromise = null; throw e; });
+  return cataloguePromise;
 }
 
-function expandParallels(baseCards, tiers) {
-  return baseCards.flatMap((card) => tiers.map((tier) => makeParallel(card, tier)));
-}
-
-// Insert-Sets — eigenständige Auswahl-Karten (nicht alle 100 Spieler), echte Checklisten aus
-// derselben Quelle (checklistinsider.com, Stand 07.05.2026).
-const INSERT_SETS = {
-  Electrified: { print: 20, cards: [
-    ['Alexander Røssing-Lelesiit', 'Hamburger SV'], ['Daniel Svensson', 'Borussia Dortmund'],
-    ['Finn Jeltsch', 'VfB Stuttgart'], ['Tidiam Gomis', 'RB Leipzig'],
-    ['Aaron Anselmino', 'Borussia Dortmund'], ['Axel Tape', 'Bayer 04 Leverkusen'],
-    ['Leon Avdullahu', 'TSG 1899 Hoffenheim'], ['Fabio Balde', 'Hamburger SV'],
-    ['Cyriaque Irié', 'SC Freiburg'], ['Christian Kofane', 'Bayer 04 Leverkusen'],
-    ['Rômulo Cardoso', 'RB Leipzig'], ['Chema', 'VfB Stuttgart'],
-    ['Ezechiel Banzuzi', 'RB Leipzig'], ['Ousmane Diallo', 'Borussia Dortmund'],
-    ['Karim Coulibaly', 'SV Werder Bremen'], ['Lazar Jovanović', 'VfB Stuttgart'],
-    ['Jens Castrop', 'Borussia Mönchengladbach'], ['Mio Backhaus', 'SV Werder Bremen'],
-    ['Ezequiel Fernández', 'Bayer 04 Leverkusen'], ['Rav van den Berg', '1. FC Köln'],
-  ]},
-  Illumination: { print: 20, cards: [
-    ['Christian Pulisic', 'Borussia Dortmund'], ['Edin Džeko', 'VfL Wolfsburg'],
-    ['Mario Gómez', 'VfB Stuttgart'], ['Vincent Kompany', 'Hamburger SV'],
-    ['Henrikh Mkhitaryan', 'Borussia Dortmund'], ['Oliver Kahn', 'FC Bayern München'],
-    ['Lothar Matthäus', 'FC Bayern München'], ['Bastian Schweinsteiger', 'FC Bayern München'],
-    ['Ousmane Dembélé', 'Borussia Dortmund'], ['Kai Havertz', 'Bayer 04 Leverkusen'],
-    ['Alexander Meier', 'Eintracht Frankfurt'], ['Sergej Barbarez', 'Hamburger SV'],
-    ['Javi Martínez', 'FC Bayern München'], ['Dimitar Berbatov', 'Bayer 04 Leverkusen'],
-    ['Owen Hargreaves', 'FC Bayern München'], ['Demba Ba', 'TSG 1899 Hoffenheim'],
-    ['Luca Toni', 'FC Bayern München'], ['Klaas-Jan Huntelaar', 'FC Schalke 04'],
-    ['Marko Marin', 'Borussia Mönchengladbach'], ['Mladen Petrić', 'Hamburger SV'],
-  ]},
-  Ornaments: { print: 30, cards: [
-    ['Tom Bischof', 'FC Bayern München'], ['Jonathan Tah', 'FC Bayern München'],
-    ['Ísak Jóhannesson', '1. FC Köln'], ['Tim Lemperle', 'TSG 1899 Hoffenheim'],
-    ['Jean-Luc Dompé', 'Hamburger SV'], ['Christian Eriksen', 'VfL Wolfsburg'],
-    ['Jean-Matteo Bahoya', 'Eintracht Frankfurt'], ['Maximilian Beier', 'Borussia Dortmund'],
-    ['Aaron Zehnter', 'VfL Wolfsburg'], ['Maximilian Mittelstädt', 'VfB Stuttgart'],
-    ['Mathias Pereira Lage', 'FC St. Pauli'], ['Kevin Diks', 'Borussia Mönchengladbach'],
-    ['Exequiel Palacios', 'Bayer 04 Leverkusen'], ['El Chadaille Bitshiabu', 'RB Leipzig'],
-    ['Alejandro Grimaldo', 'Bayer 04 Leverkusen'], ['Malik Tillman', 'Bayer 04 Leverkusen'],
-    ['Mert Kömür', 'FC Augsburg'], ['Antonio Nusa', 'RB Leipzig'],
-    ['Nelson Weiper', '1. FSV Mainz 05'], ['Rocco Reitz', 'Borussia Mönchengladbach'],
-    ['Johan Manzambi', 'SC Freiburg'], ['Ernest Poku', 'Bayer 04 Leverkusen'],
-    ['Ilyas Ansah', '1. FC Union Berlin'], ['Ritsu Doan', 'Eintracht Frankfurt'],
-    ['Eliesse Ben Seghir', 'Bayer 04 Leverkusen'], ['Carney Chukwuemeka', 'Borussia Dortmund'],
-    ['Wouter Burger', 'TSG 1899 Hoffenheim'], ['Serge Gnabry', 'FC Bayern München'],
-    ['Chrislain Matsima', 'FC Augsburg'], ['Farès Chaïbi', 'Eintracht Frankfurt'],
-  ]},
-  Ultrabeam: { print: 30, cards: [
-    ['Eric Martel', '1. FC Köln'], ['Christoph Baumgartner', 'RB Leipzig'],
-    ['Andrija Maksimović', 'RB Leipzig'], ['Arijon Ibrahimović', '1. FC Heidenheim'],
-    ['Albert Lokonga', 'Hamburger SV'], ['Niklas Beste', 'SC Freiburg'],
-    ['Hugo Larsson', 'Eintracht Frankfurt'], ['Felix Nmecha', 'Borussia Dortmund'],
-    ['Jens Stage', 'SV Werder Bremen'], ['Jenson Seelt', 'VfL Wolfsburg'],
-    ['Lorenz Assignon', 'VfB Stuttgart'], ['Oliver Burke', '1. FC Union Berlin'],
-    ['Han-Noah Massengo', 'FC Augsburg'], ['Leon Goretzka', 'FC Bayern München'],
-    ['Bernardo', 'TSG 1899 Hoffenheim'], ['Gregor Kobel', 'Borussia Dortmund'],
-    ['Conrad Harder', 'RB Leipzig'], ['Loïc Bade', 'Bayer 04 Leverkusen'],
-    ['Lukas Ullrich', 'Borussia Mönchengladbach'], ['Deniz Undav', 'VfB Stuttgart'],
-    ['Fabio Silva', 'Borussia Dortmund'], ['Isaac Schmidt', 'SV Werder Bremen'],
-    ['Jae-sung Lee', '1. FSV Mainz 05'], ['Rayan Philippe', 'Hamburger SV'],
-    ['Lucas Vázquez', 'Bayer 04 Leverkusen'], ['Kamil Grabara', 'VfL Wolfsburg'],
-    ['David Raum', 'RB Leipzig'], ['Bilal El Khannouss', 'VfB Stuttgart'],
-    ['Joakim Mæhle', 'VfL Wolfsburg'], ['Dzenan Pejcinovic', 'VfL Wolfsburg'],
-  ]},
-  'Wild Jungle': { print: 16, cards: [
-    ['Alexis Claude-Maurice', 'FC Augsburg'], ['Nnamdi Collins', 'Eintracht Frankfurt'],
-    ['Yussuf Poulsen', 'Hamburger SV'], ['Igor Matanović', 'SC Freiburg'],
-    ['Daniel Svensson', 'Borussia Dortmund'], ['Andrija Maksimović', 'RB Leipzig'],
-    ['Elias Saad', 'FC Augsburg'], ['Andrej Ilić', '1. FC Union Berlin'],
-    ['Danel Sinani', 'FC St. Pauli'], ['Joshua Kimmich', 'FC Bayern München'],
-    ['Jakub Kamiński', '1. FC Köln'], ['Fabio Vieira', 'Hamburger SV'],
-    ['Romano Schmid', 'SV Werder Bremen'], ['Franck Honorat', 'Borussia Mönchengladbach'],
-    ['Adam Hložek', 'TSG 1899 Hoffenheim'], ['Tiago Tomas', 'VfB Stuttgart'],
-  ]},
-  'All-Etch Rookie Rush': { print: 10, cards: [
-    ['Jobe Bellingham', 'Borussia Dortmund'], ['Lennart Karl', 'FC Bayern München'],
-    ['Yan Diomande', 'RB Leipzig'], ['Luka Vušković', 'Hamburger SV'],
-    ['Saïd El Mala', '1. FC Köln'], ['Fisnik Asllani', 'TSG 1899 Hoffenheim'],
-    ['Bazoumana Touré', 'TSG 1899 Hoffenheim'], ['Ernest Poku', 'Bayer 04 Leverkusen'],
-    ['Claudio Echeverri', 'Bayer 04 Leverkusen'], ['Wisdom Mike', 'FC Bayern München'],
-  ]},
-  'Black Spectrum Limited Edition': { print: 25, cards: [
-    ['Ransford-Yeboah Königsdörffer', 'Hamburger SV'], ['Ragnar Ache', '1. FC Köln'],
-    ['Fisnik Asllani', 'TSG 1899 Hoffenheim'], ['Niklas Dorsch', '1. FC Heidenheim'],
-    ['Yuito Suzuki', 'SC Freiburg'], ['Can Uzun', 'Eintracht Frankfurt'],
-    ['Pascal Groß', 'Borussia Dortmund'], ['Romano Schmid', 'SV Werder Bremen'],
-    ['Vinicius Souza', 'VfL Wolfsburg'], ['Lorenz Assignon', 'VfB Stuttgart'],
-    ['Louis Oppie', 'FC St. Pauli'], ['Aleksandar Pavlović', 'FC Bayern München'],
-    ['Tim Kleindienst', 'Borussia Mönchengladbach'], ['Christian Kofane', 'Bayer 04 Leverkusen'],
-    ['Aleix García', 'Bayer 04 Leverkusen'], ['Xaver Schlager', 'RB Leipzig'],
-    ['Ilyas Ansah', '1. FC Union Berlin'], ['Mert Kömür', 'FC Augsburg'],
-    ['Chrislain Matsima', 'FC Augsburg'], ['Benedict Hollerbach', '1. FSV Mainz 05'],
-    ['Rômulo Cardoso', 'RB Leipzig'], ['Konstantinos Koulierakis', 'VfL Wolfsburg'],
-    ['Vincenzo Grifo', 'SC Freiburg'], ['Ibrahim Maza', 'Bayer 04 Leverkusen'],
-    ['Muhammed Damar', 'TSG 1899 Hoffenheim'],
-  ]},
-  Helix: { print: 5, cards: [
-    ['Gerd Müller', 'FC Bayern München'], ['Raúl', 'FC Schalke 04'],
-    ['Michael Ballack', 'FC Bayern München'], ['Uwe Seeler', 'Hamburger SV'],
-    ['Franz Beckenbauer', 'Bayer 04 Leverkusen'],
-  ]},
-  'Shadow Etch': { print: 10, cards: [
-    ['Yan Diomande', 'RB Leipzig'], ['Jefferson Farfán', 'FC Schalke 04'],
-    ['Franz Roth', 'FC Bayern München'], ['Mark van Bommel', 'FC Bayern München'],
-    ['Roberto Firmino', 'TSG 1899 Hoffenheim'], ['Thomas Müller', 'FC Bayern München'],
-    ['Saïd El Mala', '1. FC Köln'], ['Can Uzun', 'Eintracht Frankfurt'],
-    ['Naldo', 'SV Werder Bremen'], ['Philipp Lahm', 'FC Bayern München'],
-  ]},
-  Anime: { print: 5, cards: [
-    ['Harry Kane', 'FC Bayern München'], ['Jamal Musiala', 'FC Bayern München'],
-    ['Jobe Bellingham', 'Borussia Dortmund'], ['Karim Adeyemi', 'Borussia Dortmund'],
-    ['Ritsu Doan', 'Eintracht Frankfurt'],
-  ]},
-  "Let's Go": { print: 15, cards: [
-    ['Johan Bakayoko', 'RB Leipzig'], ['Antonio Nusa', 'RB Leipzig'],
-    ['Malik Tillman', 'Bayer 04 Leverkusen'], ['Lennart Karl', 'FC Bayern München'],
-    ['Paul Nebel', '1. FSV Mainz 05'], ['Jamal Musiala', 'FC Bayern München'],
-    ['Michael Olise', 'FC Bayern München'], ['Harry Kane', 'FC Bayern München'],
-    ['Fabio Vieira', 'Hamburger SV'], ['Angelo Stiller', 'VfB Stuttgart'],
-    ['Jamie Leweling', 'VfB Stuttgart'], ['Serhou Guirassy', 'Borussia Dortmund'],
-    ['Nico Schlotterbeck', 'Borussia Dortmund'], ['Luis Díaz', 'FC Bayern München'],
-    ['Jonathan Burkardt', 'Eintracht Frankfurt'],
-  ]},
-  Meisterschale: { print: 1, cards: [
-    ['Meisterschale', ''],
-  ]},
-};
-
-// Parallelen der Insert-Sets (checklistinsider.com, Stand 13.11.2026). print: null = unnummeriert.
-const INSERT_COLOR_TIERS = [
-  { name: 'Green Refractor', print: 99 },
-  { name: 'Purple Refractor', print: 75 },
-  { name: 'ToppsFractor', print: 52 },
-  { name: 'Gold Refractor', print: 50 },
-  { name: 'Orange Refractor', print: 25 },
-  { name: 'Black Refractor', print: 10 },
-  { name: 'Red Refractor', print: 5 },
-  { name: 'SuperFractor', print: 1 },
-];
-const INSERT_PARALLEL_TIERS = {
-  Electrified: INSERT_COLOR_TIERS,
-  Illumination: INSERT_COLOR_TIERS,
-  Ornaments: INSERT_COLOR_TIERS,
-  Ultrabeam: INSERT_COLOR_TIERS,
-  Anime: INSERT_COLOR_TIERS.slice(-3),
-  'Shadow Etch': INSERT_COLOR_TIERS.slice(-3),
-  "Let's Go": INSERT_COLOR_TIERS.slice(-2),
-  'All-Etch Rookie Rush': INSERT_COLOR_TIERS.slice(-1),
-  Helix: INSERT_COLOR_TIERS.slice(-1),
-  'Black Spectrum Limited Edition': ['ToppsFractor', 'Gold Refractor', 'Orange Refractor', 'Black Refractor', 'Red Refractor', 'SuperFractor']
-    .map((name) => ({ name, print: null })),
-  'Wild Jungle': ['Chameleon', 'Cobra', 'Tiger', 'Leopard', 'Lion'].map((name) => ({ name, print: null })),
-};
-
-// Abweichende Auflage der Insert-Grundkarte selbst: Ultrabeam ist laut Luca /50 nummeriert
-// (Checklisten führen sie unnummeriert). Die Seriennummer ist dann wie bei Parallelen erst offen.
-const INSERT_BASE_PRINT_OVERRIDE = {
-  Ultrabeam: 50,
-};
-
-const CLUB_LOGO_CLUBS = [
-  'FC Augsburg', '1. FC Union Berlin', 'SV Werder Bremen', 'Borussia Dortmund', 'Eintracht Frankfurt',
-  'SC Freiburg', 'Hamburger SV', '1. FC Heidenheim', 'TSG 1899 Hoffenheim', '1. FC Köln', 'RB Leipzig',
-  'Bayer 04 Leverkusen', '1. FSV Mainz 05', 'Borussia Mönchengladbach', 'FC Bayern München',
-  'FC St. Pauli', 'VfB Stuttgart', 'VfL Wolfsburg',
-];
-
-function buildInsertCards() {
-  const out = [];
-  Object.entries(INSERT_SETS).forEach(([setName, { print, cards }]) => {
-    const slug = setName.replace(/[^a-zA-Z]/g, '').toLowerCase();
-    const overridePrint = INSERT_BASE_PRINT_OVERRIDE[setName];
-    cards.forEach(([player, club], i) => {
-      const card = {
-        id: `insert-${slug}-${i + 1}`, player, club, pos: '', season: '2025/26', setId: 's1',
-        rarity: setName, num: i + 1, print, auto: false, insert: setName,
-      };
-      if (overridePrint) Object.assign(card, { num: null, baseNum: i + 1, print: overridePrint });
-      out.push(card);
-      (INSERT_PARALLEL_TIERS[setName] || []).forEach((tier) => {
-        const parallel = makeParallel(card, tier, `${setName} ${tier.name}`);
-        // Unnummerierte Insert-Parallelen behalten ihre Checklisten-Nummer statt "#?"
-        if (tier.print == null) parallel.num = parallel.baseNum;
-        out.push(parallel);
-      });
-    });
-  });
-  // Club Logo: ein Motiv pro Verein statt pro Spieler, alle als SuperFractor 1/1
-  CLUB_LOGO_CLUBS.forEach((club, i) => {
-    out.push({
-      id: `insert-clublogo-${i + 1}`, player: club, club, pos: '', season: '2025/26', setId: 's1',
-      rarity: 'Club Logo', num: 1, print: 1, auto: false, insert: 'Club Logo',
-    });
-  });
-  return out;
-}
-
-const CATALOGUE = [
-  ...HARRY_KANE_AUTO,
-  ...BASE_CARDS,
-  ...expandParallels(BASE_CARDS, ALL_NUMBERED_TIERS),
-  ...buildInsertCards(),
-];
-
-// Für die Demo-Sammlung legen wir ein paar konkret gezogene Exemplare an — in der echten App
-// passiert das, sobald ein Nutzer seine Karte hinzufügt bzw. die Seriennummer einträgt.
-function pushKnownSerial(baseId, tierName, serialNum, auto = false) {
-  const base = BASE_CARDS.find((c) => c.id === baseId);
-  const tier = ALL_NUMBERED_TIERS.find((t) => t.name === tierName);
-  if (!base || !tier) return;
-  const id = `${baseId}-${tierSlug(tierName)}-${serialNum}${auto ? '-auto' : ''}`;
-  CATALOGUE.push({ ...base, id, rarity: tierName, num: serialNum, baseNum: base.num, print: tier.print, auto });
-}
-pushKnownSerial('tcb2526-84', 'Gold Refractor', 12);
-pushKnownSerial('tcb2526-18', 'Red Refractor', 2);
-pushKnownSerial('tcb2526-59', 'Green Refractor', 34);
-pushKnownSerial('tcb2526-96', 'Purple Refractor', 41);
-pushKnownSerial('tcb2526-82', 'SuperFractor', 1);
-// Jamal Musiala: zwei verschiedene Orange-Refractor-Exemplare ohne Autogramm...
-pushKnownSerial('tcb2526-81', 'Orange Refractor', 11);
-pushKnownSerial('tcb2526-81', 'Orange Refractor', 20);
-// ...plus dieselbe Seriennummer 11/25 zusätzlich als eigene Autogramm-Version — genau das
-// Mario-Götze-Beispiel: gleiche Auflage, aber zwei unterscheidbare physische Karten.
-pushKnownSerial('tcb2526-81', 'Orange Refractor', 11, true);
-// Die reale Karte, die der Nutzer besitzt: Mario Götze, Orange Refractor Autograph, 02/25
-pushKnownSerial('tcb2526-101', 'Orange Refractor', 2, true);
-
-// Unveränderte Vorlagen des festen Katalogs (vor Nutzer- und Serienkarten), für den Massenupload
-const CATALOGUE_TEMPLATES = [...CATALOGUE];
-const CATALOGUE_BY_ID = new Map(CATALOGUE_TEMPLATES.map((c) => [c.id, c]));
-
-const BULK_POOLS = [
-  { key: 'base', label: `Base-Set (${BASE_CARDS.length} Karten)` },
-  ...Object.entries(INSERT_SETS).map(([name, { cards }]) => ({ key: name, label: `Insert: ${name} (${cards.length})` })),
-  { key: 'Club Logo', label: `Insert: Club Logo (${CLUB_LOGO_CLUBS.length})` },
-];
-
-const setById = (id) => SETS.find((s) => s.id === id);
+const setById = (id) => CAT.sets.find((s) => s.id === id);
 
 // Demo-Modus nur lokal (`npm run dev`): kein Login nötig, Sammlung = MY_OWNED, nichts wird in
 // Supabase gespeichert. Abschalten mit NEXT_PUBLIC_DEMO_MODE=false in `.env.local`.
@@ -565,14 +111,14 @@ function resolveCatalogueEntry(id) {
   if (existing) return existing;
   const auto = id.endsWith('-auto');
   const rest = auto ? id.slice(0, -'-auto'.length) : id;
-  let template = CATALOGUE.find((c) => c.id === rest);
+  let template = CAT.templatesById.get(rest);
   let num = null;
   if (!template) {
     const m = rest.match(/^(.*)-(\d+)$/);
     if (!m) return null;
-    template = CATALOGUE.find((c) => c.id === m[1]);
+    template = CAT.templatesById.get(m[1]);
     num = Number(m[2]);
-    if (!template || !(template.print > 1 && template.num == null && num <= template.print)) return null;
+    if (!template || template.print == null || num > template.print) return null;
   }
   const entry = { ...template, id, auto: auto || template.auto, num: num ?? template.num };
   CATALOGUE.push(entry);
@@ -616,7 +162,7 @@ function rarityStyle(rarity, auto) {
   if (family) return { border: `1.5px solid ${PARALLEL_COLORS[family]}`, glow: false };
   if (rarity.includes('Wave')) return { border: `1.5px solid ${C.blue}`, glow: false };
   if (rarity.includes('Lava')) return { border: `1.5px solid #B8321E`, glow: false };
-  if (['Electrified', 'Illumination', 'Ornaments', 'Ultrabeam', 'Wild Jungle', 'Club Logo', 'Black Spectrum Limited Edition', 'Helix', 'Shadow Etch', 'Anime', 'All-Etch Rookie Rush', "Let's Go", 'Meisterschale'].some((s) => rarity.startsWith(s))) {
+  if (CAT.insertNames.some((s) => rarity.startsWith(s))) {
     return { border: `1.5px dashed ${C.blue}`, glow: false };
   }
   return { border: `1.5px solid rgba(28,26,21,0.3)`, glow: false };
@@ -1077,6 +623,14 @@ export default function KartenboxPrototype() {
   const [selectedCollector, setSelectedCollector] = useState(null);
   const [owned, setOwned] = useState([]);
   const [photos, setPhotos] = useState({});
+  const [catalogReady, setCatalogReady] = useState(false);
+  const [catalogError, setCatalogError] = useState('');
+
+  useEffect(() => {
+    loadCatalogue()
+      .then(() => setCatalogReady(true))
+      .catch((e) => setCatalogError(e.message));
+  }, []);
 
   // Session prüfen + auf Änderungen (Login/Logout) reagieren
   useEffect(() => {
@@ -1092,7 +646,9 @@ export default function KartenboxPrototype() {
 
   // Profil, Sammlung und gemeinsame Custom-Karten aus der Datenbank laden, sobald eingeloggt
   useEffect(() => {
+    if (!catalogReady) return;
     if (!session) {
+      if (DEMO_MODE) MY_OWNED.forEach((o) => resolveCatalogueEntry(o.id));
       setOwned(DEMO_MODE ? MY_OWNED : []);
       setPhotos({});
       return;
@@ -1163,7 +719,7 @@ export default function KartenboxPrototype() {
       setDataLoading(false);
     })();
     return () => { cancelled = true; };
-  }, [session?.user?.id]);
+  }, [session?.user?.id, catalogReady]);
 
   async function handleAuthSubmit(e) {
     e.preventDefault();
@@ -1233,14 +789,14 @@ export default function KartenboxPrototype() {
   const [search, setSearch] = useState('');
   const [wantQuery, setWantQuery] = useState('');
   const [addMode, setAddMode] = useState('einzeln');
-  const [bulkSetId, setBulkSetId] = useState(SETS[0].id);
-  const [bulkPool, setBulkPool] = useState('base');
+  const [bulkSetId, setBulkSetId] = useState(DEFAULT_SET_ID);
+  const [bulkPool, setBulkPool] = useState('Base');
   const [bulkRarity, setBulkRarity] = useState('Base');
   const [bulkPlayerSearch, setBulkPlayerSearch] = useState('');
   const [bulkAuto, setBulkAuto] = useState('ohne');
   const [bulkSelected, setBulkSelected] = useState({});
   const [shuffleSeed, setShuffleSeed] = useState(0);
-  const [addForm, setAddForm] = useState({ player: '', season: '2025/26', setId: SETS[0].id, rarity: 'Base', serialNum: '', serialTotal: '', auto: false, price: '', sellPrice: '', isPublic: true });
+  const [addForm, setAddForm] = useState({ player: '', season: '2025/26', setId: DEFAULT_SET_ID, rarity: 'Base', serialNum: '', serialTotal: '', auto: false, price: '', sellPrice: '', isPublic: true });
   const detectedClub = useMemo(() => {
     const match = CATALOGUE.find((c) => c.player.toLowerCase() === addForm.player.trim().toLowerCase());
     return match?.club || '';
@@ -1253,7 +809,7 @@ export default function KartenboxPrototype() {
       .filter((c) => filterRarity === 'Alle' || c.rarity.includes(filterRarity))
       .filter((c) => filterSet === 'Alle' || c.setId === filterSet)
       .filter((c) => !filterFavorite || ownedMap[c.id]?.isFavorite),
-    [ownedMap, filterClub, filterRarity, filterSet, filterFavorite]
+    [ownedMap, filterClub, filterRarity, filterSet, filterFavorite, catalogReady]
   );
 
   const totalPurchase = owned.reduce((sum, o) => sum + (Number(o.price) || 0), 0);
@@ -1261,7 +817,7 @@ export default function KartenboxPrototype() {
   const growthPercent = totalPurchase > 0 ? Math.round(((totalEstValue - totalPurchase) / totalPurchase) * 100) : 0;
   const completion = Math.round((owned.length / CATALOGUE.length) * 100);
 
-  const missingIds = useMemo(() => CATALOGUE.filter((c) => !ownedMap[c.id]).map((c) => c.id), [ownedMap]);
+  const missingIds = useMemo(() => CATALOGUE.filter((c) => !ownedMap[c.id]).map((c) => c.id), [ownedMap, catalogReady]);
 
   const topMatches = useMemo(() => {
     return OTHERS.map((o) => ({ ...o, matchCount: o.owned.filter((id) => missingIds.includes(id)).length }))
@@ -1297,32 +853,28 @@ export default function KartenboxPrototype() {
       (map[key] ||= []).push(c);
     });
     return Object.values(map);
-  }, [wantQuery]);
+  }, [wantQuery, catalogReady]);
 
   function viewCollector(collector) {
     setView('entdecken');
     setSelectedCollector(collector);
   }
 
-  const bulkTiers = bulkPool === 'base' ? ALL_NUMBERED_TIERS : (INSERT_PARALLEL_TIERS[bulkPool] || []);
+  const bulkPools = Object.values(CAT.pools).filter((p) => p.setId === bulkSetId);
+  const bulkPoolInfo = CAT.pools[poolKey(bulkSetId, bulkPool)];
+  const bulkIsBasePool = bulkPoolInfo?.kind === 'base';
+  const bulkTiers = bulkPoolInfo?.tiers || [];
   // Auflage der gewählten Stufe, sofern sich die Exemplare einzeln abhaken lassen
   const bulkSerialPrint = bulkRarity === 'Base'
-    ? (bulkPool === 'base' ? null : INSERT_BASE_PRINT_OVERRIDE[bulkPool] || null)
+    ? bulkPoolInfo?.basePrint || null
     : bulkTiers.find((t) => t.name === bulkRarity)?.print || null;
 
   const bulkList = useMemo(() => {
+    if (!bulkPoolInfo) return [];
     const q = bulkPlayerSearch.trim().toLowerCase();
-    const isBasePool = bulkPool === 'base';
-    const poolCards = (isBasePool ? BASE_CARDS : CATALOGUE_TEMPLATES.filter((c) => c.insert === bulkPool && c.rarity === bulkPool))
-      .filter((c) => c.setId === bulkSetId && (!q || c.player.toLowerCase().includes(q)));
-    const autoFlags = !isBasePool ? [false] : bulkAuto === 'beide' ? [false, true] : [bulkAuto === 'mit'];
-
-    if (bulkRarity === 'Autograph') {
-      // Autogramm-Serien sind noch nicht systematisch generiert — zeige, was real im Katalog existiert.
-      return CATALOGUE
-        .filter((c) => c.setId === bulkSetId && c.rarity === 'Autograph' && (!q || c.player.toLowerCase().includes(q)))
-        .sort((a, b) => (a.num || 0) - (b.num || 0));
-    }
+    const poolCards = bulkPoolInfo.cards.filter((c) => !q || c.player.toLowerCase().includes(q));
+    // Die Autogramm-Achse gibt es nur beim Base-Set; Autogramm-Pools sind von sich aus signiert
+    const autoFlags = !bulkIsBasePool ? [false] : bulkAuto === 'beide' ? [false, true] : [bulkAuto === 'mit'];
 
     // null steht für die Grundkarte des Pools (Base-Karte bzw. Insert ohne Parallele)
     const tiers = bulkRarity === 'Alle' ? [null, ...bulkTiers]
@@ -1332,11 +884,11 @@ export default function KartenboxPrototype() {
     const rows = [];
     poolCards.forEach((card) => {
       tiers.forEach((tier) => {
-        const template = tier ? CATALOGUE_BY_ID.get(`${card.id}-${tierSlug(tier.name)}`) : card;
+        const template = tier ? CAT.templatesById.get(`${card.id}-${tierSlug(tier.name)}`) : card;
         if (!template) return;
         // Auf einen Spieler eingegrenzt + nummerierte Stufe -> alle Exemplare 1..N einzeln,
         // je Autogramm-Variante als eigene, unterscheidbare Karte
-        const print = tier ? tier.print : INSERT_BASE_PRINT_OVERRIDE[card.insert];
+        const print = tier ? tier.print : bulkPoolInfo.basePrint;
         const expand = bulkRarity !== 'Alle' && q.length > 0 && print > 1;
         const variants = expand
           ? Array.from({ length: print }, (_, i) => ({ ...template, id: `${template.id}-${i + 1}`, num: i + 1 }))
@@ -1347,7 +899,7 @@ export default function KartenboxPrototype() {
       });
     });
     return rows;
-  }, [bulkSetId, bulkPool, bulkRarity, bulkPlayerSearch, bulkAuto]);
+  }, [bulkPoolInfo, bulkIsBasePool, bulkTiers, bulkRarity, bulkPlayerSearch, bulkAuto]);
   const bulkSelectedCount = Object.keys(bulkSelected).length;
 
   function toggleBulk(entry) {
@@ -1405,7 +957,7 @@ export default function KartenboxPrototype() {
         set?.manufacturer.toLowerCase().includes(q)
       );
     });
-  }, [search]);
+  }, [search, catalogReady]);
 
   async function addToCollection(entry, price) {
     if (ownedMap[entry.id]) return;
@@ -1460,12 +1012,14 @@ export default function KartenboxPrototype() {
   }
 
   const clubOptions = ['Alle', ...Object.keys(CLUBS)];
-  const rarityOptions = ['Alle', ...RARITY_ORDER];
+  const rarityOptions = ['Alle', ...CAT.rarityOrder];
 
-  if (authLoading) {
+  if (authLoading || !catalogReady) {
     return (
-      <div style={{ background: C.bg, minHeight: '100vh' }} className="w-full flex items-center justify-center">
-        <span style={{ fontFamily: 'Inter, sans-serif', color: C.muted, fontSize: '13px' }}>Lädt...</span>
+      <div style={{ background: C.bg, minHeight: '100vh' }} className="w-full flex items-center justify-center px-4 text-center">
+        <span style={{ fontFamily: 'Inter, sans-serif', color: C.muted, fontSize: '13px' }}>
+          {catalogError ? `Kartenkatalog konnte nicht geladen werden (${catalogError}).` : 'Lädt...'}
+        </span>
       </div>
     );
   }
@@ -1568,7 +1122,7 @@ export default function KartenboxPrototype() {
                 style={{ background: C.surfaceLight, color: C.ink, border: '1px solid #DFC98D' }}
               >
                 <option value="Alle">Alle Sets</option>
-                {SETS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                {CAT.sets.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
               <button
                 onClick={() => setFilterFavorite((v) => !v)}
@@ -1766,13 +1320,13 @@ export default function KartenboxPrototype() {
                   className="px-3 py-2 rounded-lg text-sm col-span-2"
                   style={{ background: C.surfaceLight, color: C.ink, border: '1px solid #DFC98D' }}
                 >
-                  {SETS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  {CAT.sets.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
                 <select
                   value={addForm.rarity}
                   onChange={(e) => {
                     const r = e.target.value;
-                    const fixed = FIXED_PRINT_RUNS[r];
+                    const fixed = CAT.fixedPrintRuns[r];
                     setAddForm({
                       ...addForm,
                       rarity: r,
@@ -1783,7 +1337,7 @@ export default function KartenboxPrototype() {
                   className="px-3 py-2 rounded-lg text-sm col-span-2"
                   style={{ background: C.surfaceLight, color: C.ink, border: '1px solid #DFC98D' }}
                 >
-                  {RARITY_ORDER.map((r) => <option key={r} value={r}>{r}</option>)}
+                  {CAT.rarityOrder.map((r) => <option key={r} value={r}>{r}</option>)}
                 </select>
                 {addForm.rarity !== 'Base' && (
                   <div className="col-span-2 flex items-end gap-2">
@@ -1807,11 +1361,11 @@ export default function KartenboxPrototype() {
                         type="number"
                         min="1"
                         value={addForm.serialTotal}
-                        disabled={!!FIXED_PRINT_RUNS[addForm.rarity]}
+                        disabled={!!CAT.fixedPrintRuns[addForm.rarity]}
                         onChange={(e) => setAddForm({ ...addForm, serialTotal: e.target.value })}
                         placeholder="z. B. 50"
                         className="w-full px-3 py-2 rounded-lg text-sm mt-1"
-                        style={{ background: C.surfaceLight, color: C.ink, border: '1px solid #DFC98D', opacity: FIXED_PRINT_RUNS[addForm.rarity] ? 0.7 : 1 }}
+                        style={{ background: C.surfaceLight, color: C.ink, border: '1px solid #DFC98D', opacity: CAT.fixedPrintRuns[addForm.rarity] ? 0.7 : 1 }}
                       />
                     </div>
                   </div>
@@ -1858,13 +1412,13 @@ export default function KartenboxPrototype() {
                   const id = 'custom-' + Date.now();
                   const isBase = addForm.rarity === 'Base';
                   const num = isBase ? CATALOGUE.length + 1 : (Number(addForm.serialNum) || 1);
-                  const print = isBase ? 100 : (Number(addForm.serialTotal) || FIXED_PRINT_RUNS[addForm.rarity] || 1);
+                  const print = isBase ? null : (Number(addForm.serialTotal) || CAT.fixedPrintRuns[addForm.rarity] || 1);
                   const newCard = { id, player: addForm.player, club: detectedClub || 'Unbekannter Verein', pos: '', season: addForm.season, setId: addForm.setId, rarity: addForm.rarity, num, print, auto: addForm.auto };
                   CATALOGUE.push(newCard);
                   const price = Number(addForm.price) || 0;
                   const sellPrice = addForm.sellPrice === '' ? null : Number(addForm.sellPrice);
                   setOwned((prev) => [...prev, { id, cond: 'Roh / ungeprüft', price, estValue: price, sellPrice, isPublic: addForm.isPublic, isFavorite: false }]);
-                  setAddForm({ player: '', season: '2025/26', setId: SETS[0].id, rarity: 'Base', serialNum: '', serialTotal: '', auto: false, price: '', sellPrice: '', isPublic: true });
+                  setAddForm({ player: '', season: '2025/26', setId: DEFAULT_SET_ID, rarity: 'Base', serialNum: '', serialTotal: '', auto: false, price: '', sellPrice: '', isPublic: true });
                   setSearch('');
                   if (session) {
                     await supabase.from('custom_cards').insert({
@@ -1890,11 +1444,11 @@ export default function KartenboxPrototype() {
                 <div className="flex items-center gap-2">
                   <select
                     value={bulkSetId}
-                    onChange={(e) => { setBulkSetId(e.target.value); setBulkPool('base'); setBulkRarity('Base'); }}
+                    onChange={(e) => { setBulkSetId(e.target.value); setBulkPool('Base'); setBulkRarity('Base'); }}
                     className="px-3 py-2 rounded-lg text-sm flex-1"
                     style={{ background: C.surfaceLight, color: C.ink, border: `1px solid ${C.border}` }}
                   >
-                    {SETS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    {CAT.sets.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                   </select>
                 </div>
                 <div className="flex items-center gap-2">
@@ -1904,7 +1458,12 @@ export default function KartenboxPrototype() {
                     className="px-3 py-2 rounded-lg text-sm flex-1"
                     style={{ background: C.surfaceLight, color: C.ink, border: `1px solid ${C.border}` }}
                   >
-                    {BULK_POOLS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+                    {bulkPools.length === 0 && <option value="Base">Noch keine Checkliste für dieses Set</option>}
+                    {bulkPools.map((p) => (
+                      <option key={p.pool} value={p.pool}>
+                        {p.kind === 'base' ? 'Base-Set' : p.kind === 'insert' ? `Insert: ${p.pool}` : p.pool} ({p.cards.length})
+                      </option>
+                    ))}
                   </select>
                   <select
                     value={bulkRarity}
@@ -1913,11 +1472,10 @@ export default function KartenboxPrototype() {
                     style={{ background: C.surfaceLight, color: C.ink, border: `1px solid ${C.border}` }}
                   >
                     <option value="Alle">Alle Seltenheiten</option>
-                    <option value="Base">{bulkPool === 'base' ? 'Base' : 'Grundkarte'}</option>
+                    <option value="Base">{bulkIsBasePool ? 'Base' : 'Grundkarte'}</option>
                     {bulkTiers.map((t) => (
                       <option key={t.name} value={t.name}>{t.name}{t.print ? ` /${t.print}` : ''}</option>
                     ))}
-                    {bulkPool === 'base' && <option value="Autograph">Autograph</option>}
                   </select>
                 </div>
 
@@ -1932,7 +1490,7 @@ export default function KartenboxPrototype() {
                   />
                 </div>
 
-                {bulkPool === 'base' && (
+                {bulkIsBasePool && (
                 <div className="flex items-center gap-1 rounded-full p-1 w-fit flex-wrap" style={{ background: C.surfaceLight, border: `1px solid ${C.border}` }}>
                   {[
                     { key: 'ohne', label: 'Ohne Autogramm' },

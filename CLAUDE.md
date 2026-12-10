@@ -14,13 +14,19 @@ Besitzer: Luca Dahms (Solo-Projekt, Kommunikation auf Deutsch). Er nennt den Ass
 
 ## Supabase-Tabellen
 `profiles`, `custom_cards`, `owned_cards` (u.a. cond, price, est_value, sell_price, is_public, front/back_photo_url, serial_num, is_favorite). Schema liegt nicht als Datei vor; bei Änderungen SQL im Supabase-SQL-Editor ausführen.
+Katalog: `catalog_sets`, `catalog_pools`, `catalog_parallels`, `catalog_cards` (Schema in `supabase/catalog.sql`, nur lesbar; geschrieben wird nur per Import).
 
-## Datenmodell in page.jsx
-CLUBS, RARITY_ORDER, PARALLEL_COLORS, FIXED_PRINT_RUNS, SETS, BASE_CARDS (101), REFRACTOR/WAVE/LAVA/ALL_NUMBERED_TIERS, `expandParallels`, INSERT_SETS, `buildInsertCards`, CATALOGUE (~3800 Karten, IDs eindeutig). Parallelen starten mit `num=null`; Spieler-Suche klappt 1..N einzeln auf. Autogramm-Achse über `-auto`-IDs. Seriennummern: `formatSerial`, `pushKnownSerial`.
+## Katalog
+- Quelle sind die CSV-Dateien in `catalog/` (`sets.csv`, je Set `<set-id>/pools.csv`, `parallels.csv`, `cards.csv`; Format im Kopf von `scripts/import-catalog.mjs`).
+- `node scripts/import-catalog.mjs --dry-run` prüft, ohne `--dry-run` wird nach Supabase geschrieben (braucht `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`).
+- `lib/catalog.mjs` (`buildCatalogue`) erzeugt daraus die Kartenliste, für App und Import gleich. Pools = Base-Set, Insert-Sets, Autogramm-Serien; jede Pool-Karte existiert in jeder Parallele ihres Pools.
+- IDs: Karte `<id>`, Parallele `<id>-<stufe>`, Exemplar `<vorlage>-<seriennr>[-auto]`. Bestehende IDs nie ändern, sonst verlieren Sammlungen Karten. `resolveCatalogueEntry` in page.jsx rekonstruiert Exemplare aus der ID.
+- Neue Sets: offizielle Checkliste (Topps/Beckett/checklistinsider) in die CSV-Struktur übertragen. Keine Daten von TCDB oder CardSight (Nutzungsbedingungen verbieten das).
+- Lokal (`npm run dev`) läuft ein Demo-Modus ohne Login und ohne Passwortschutz (Sammlung = `MY_OWNED`); abschalten mit `NEXT_PUBLIC_DEMO_MODE=false`.
 
 ## WICHTIG: Stand-Abweichung
 - Das Repo (gepusht) enthält Favoriten, Impressum/Datenschutz, Passwortschutz, Foto-Upload.
-- NICHT im Repo: Insert-Parallelen (`INSERT_PARALLEL_TIERS`, Ultrabeam /50 via `INSERT_BASE_PRINT_OVERRIDE`), White/Lava-Refractor-Ergänzungen, Pool-Auswahl im Massenupload. Diese stecken nur in `kartenbox-prototype.jsx` (Vorschau-Variante ohne Supabase, mit Demo-Daten). Diese Teile müssen in `app/page.jsx` übernommen werden (Supabase-Logik dort beibehalten).
+- Branch `insert-parallelen` (nicht gepusht): Insert-Parallelen, White/Lava-Refractor, Ultrabeam /50 (laut Checklisten eigentlich unnummeriert, in `catalog/s1/pools.csv` änderbar), Pool-Auswahl im Massenupload, Katalog aus Supabase. Vor dem Deploy muss `supabase/catalog.sql` ausgeführt und der Import gelaufen sein.
 
 ## Arbeitsregeln
 - Änderungen erst zeigen/prüfen, nicht ungefragt pushen; Deploy erst, wenn Luca „deployen“ sagt.
@@ -29,8 +35,8 @@ CLUBS, RARITY_ORDER, PARALLEL_COLORS, FIXED_PRINT_RUNS, SETS, BASE_CARDS (101), 
 - Rechtliches: kein Rechtsrat.
 
 ## Offene Punkte
-- Insert-Parallelen etc. ins Repo übernehmen und deployen
-- Wild Jungle / Let's Go-Parallelen, Base-Autographs/Dual/Triple/Chrome Superior, Sapphire
+- `supabase/catalog.sql` ausführen, Katalog importieren, Branch `insert-parallelen` deployen
+- Base-Autographs/Dual/Triple/Chrome Superior, Sapphire
 - „Entdecken“ an echte Nutzer anbinden, „Passwort vergessen“
 - Marktplatz, KI-Schätzwert
 - Basic-Auth entfernen, Rechtstexte prüfen lassen
