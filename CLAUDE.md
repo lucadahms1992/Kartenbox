@@ -19,6 +19,7 @@ Katalog: `catalog_sets`, `catalog_pools`, `catalog_parallels`, `catalog_cards` (
 ## Katalog
 - Quelle sind die CSV-Dateien in `catalog/` (`sets.csv`, je Set `<set-id>/pools.csv`, `parallels.csv`, `cards.csv`; Format im Kopf von `scripts/import-catalog.mjs`).
 - `node scripts/import-catalog.mjs --dry-run` prüft, ohne `--dry-run` wird nach Supabase geschrieben (braucht `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`).
+  Ohne Schlüssel: `--sql` gibt das SQL aus, das man im Supabase-SQL-Editor ausführt (so wurde der Katalog am 10.12.2026 erstmals eingespielt).
 - `lib/catalog.mjs` (`buildCatalogue`) erzeugt daraus die Kartenliste, für App und Import gleich. Pools = Base-Set, Insert-Sets, Autogramm-Serien; jede Pool-Karte existiert in jeder Parallele ihres Pools.
 - IDs: Karte `<id>`, Parallele `<id>-<stufe>`, Exemplar `<vorlage>-<seriennr>[-auto]`. Bestehende IDs nie ändern, sonst verlieren Sammlungen Karten. `resolveCatalogueEntry` in page.jsx rekonstruiert Exemplare aus der ID.
 - Neue Sets: offizielle Checkliste (Topps/Beckett/checklistinsider) in die CSV-Struktur übertragen. Keine Daten von TCDB oder CardSight (Nutzungsbedingungen verbieten das).
@@ -26,7 +27,7 @@ Katalog: `catalog_sets`, `catalog_pools`, `catalog_parallels`, `catalog_cards` (
 
 ## WICHTIG: Stand-Abweichung
 - Das Repo (gepusht) enthält Favoriten, Impressum/Datenschutz, Passwortschutz, Foto-Upload.
-- Branch `insert-parallelen` (nicht gepusht): Insert-Parallelen, White/Lava-Refractor, Ultrabeam /50 (laut Checklisten eigentlich unnummeriert, in `catalog/s1/pools.csv` änderbar), Pool-Auswahl im Massenupload, Katalog aus Supabase. Vor dem Deploy muss `supabase/catalog.sql` ausgeführt und der Import gelaufen sein.
+- Branch `insert-parallelen` (nicht gepusht): Insert-Parallelen, White/Lava-Refractor, Ultrabeam /50 (laut Checklisten eigentlich unnummeriert, in `catalog/s1/pools.csv` änderbar), Pool-Auswahl im Massenupload, Katalog aus Supabase. Katalog-Tabellen sind in Supabase angelegt und befüllt (10.12.2026).
 
 ## Arbeitsregeln
 - Änderungen erst zeigen/prüfen, nicht ungefragt pushen; Deploy erst, wenn Luca „deployen“ sagt.
@@ -35,7 +36,8 @@ Katalog: `catalog_sets`, `catalog_pools`, `catalog_parallels`, `catalog_cards` (
 - Rechtliches: kein Rechtsrat.
 
 ## Offene Punkte
-- `supabase/catalog.sql` ausführen, Katalog importieren, Branch `insert-parallelen` deployen
+- Branch `insert-parallelen` deployen
+- Supabase Free pausiert das Projekt bei Inaktivität (zuletzt bis 10.12.2026 pausiert) → ggf. Upgrade oder regelmäßige Nutzung
 - Base-Autographs/Dual/Triple/Chrome Superior, Sapphire
 - „Entdecken“ an echte Nutzer anbinden, „Passwort vergessen“
 - Marktplatz, KI-Schätzwert

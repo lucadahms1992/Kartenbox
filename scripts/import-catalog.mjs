@@ -2,6 +2,8 @@
 //
 //   node scripts/import-catalog.mjs --dry-run   nur prüfen, nichts schreiben
 //   node scripts/import-catalog.mjs             prüfen und in Supabase schreiben
+//   node scripts/import-catalog.mjs --sql       SQL zum Einfügen in den Supabase-SQL-Editor ausgeben
+//                                               (Alternative ohne service_role-Schlüssel)
 //
 // Zum Schreiben braucht es SUPABASE_SERVICE_ROLE_KEY in `.env.local` (Supabase → Project Settings →
 // API → service_role). Dieser Schlüssel darf nie ins Repo oder in eine NEXT_PUBLIC_-Variable.
@@ -20,6 +22,9 @@ import { buildCatalogue, tierSlug } from '../lib/catalog.mjs';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const catalogDir = path.join(root, 'catalog');
 const dryRun = process.argv.includes('--dry-run');
+const sqlOut = process.argv.includes('--sql');
+// Bei --sql geht das SQL auf stdout, alle Meldungen auf stderr
+const log = sqlOut ? console.error : console.log;
 
 function parseCsv(file) {
   const text = fs.readFileSync(file, 'utf8').replace(/^﻿/, '');
@@ -94,11 +99,30 @@ cards.forEach((c) => {
 const built = buildCatalogue({ sets, pools, parallels, cards });
 errors.push(...built.errors);
 
-console.log(`${sets.length} Sets, ${pools.length} Pools, ${parallels.length} Parallelen, ${cards.length} Karten`);
-console.log(`→ ${built.catalogue.length} Katalogeinträge in der App`);
+log(`${sets.length} Sets, ${pools.length} Pools, ${parallels.length} Parallelen, ${cards.length} Karten`);
+log(`→ ${built.catalogue.length} Katalogeinträge in der App`);
 if (errors.length) {
   console.error(`\n${errors.length} Fehler:\n- ${errors.slice(0, 30).join('\n- ')}`);
   process.exit(1);
+}
+if (sqlOut) {
+  const lit = (v) => (v == null ? 'null' : typeof v === 'boolean' || typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
+  const insert = (table, rows, conflict) => {
+    if (!rows.length) return '';
+    const cols = Object.keys(rows[0]);
+    const updates = cols.filter((c) => !conflict.includes(c)).map((c) => `${c} = excluded.${c}`).join(', ');
+    return `insert into ${table} (${cols.join(', ')}) values\n`
+      + rows.map((r) => `(${cols.map((c) => lit(r[c])).join(', ')})`).join(',\n')
+      + `\non conflict (${conflict.join(', ')}) do update set ${updates};\n\n`;
+  };
+  process.stdout.write(
+    '-- Erzeugt von scripts/import-catalog.mjs --sql\n\n'
+    + insert('catalog_sets', sets, ['id'])
+    + insert('catalog_pools', pools, ['set_id', 'pool'])
+    + insert('catalog_parallels', parallels, ['set_id', 'pool', 'name'])
+    + insert('catalog_cards', cards, ['id'])
+  );
+  process.exit(0);
 }
 if (dryRun) {
   console.log('Prüfung ok (--dry-run, nichts geschrieben).');
