@@ -29,7 +29,7 @@ Katalog: `catalog_sets`, `catalog_pools`, `catalog_parallels`, `catalog_cards` (
 
 ## WICHTIG: Stand-Abweichung
 - Das Repo (gepusht) enthält Favoriten, Impressum/Datenschutz, Passwortschutz, Foto-Upload.
-- Deployt am 10.12.2026: Insert-Parallelen, White/Lava-Refractor, Ultrabeam /50 (laut Checklisten eigentlich unnummeriert, in `catalog/s1/pools.csv` änderbar), Pool-Auswahl im Massenupload, Katalog aus Supabase. Katalog-Tabellen sind in Supabase angelegt und befüllt (10.12.2026).
+- Deployt am 10.12.2026: Insert-Parallelen, White/Lava-Refractor, Ultrabeam /50 (laut Checklisten eigentlich unnummeriert, in `catalog/s1/pools.csv` änderbar), Pool-Auswahl im Massenupload, Katalog aus Supabase, alle Autogramm-Serien und Sapphire (`s10`). Katalog-Tabellen sind in Supabase angelegt und befüllt (10.12.2026).
 
 ## Arbeitsregeln
 - Änderungen erst zeigen/prüfen, nicht ungefragt pushen; Deploy erst, wenn Luca „deployen“ sagt.
@@ -38,7 +38,6 @@ Katalog: `catalog_sets`, `catalog_pools`, `catalog_parallels`, `catalog_cards` (
 - Rechtliches: kein Rechtsrat.
 
 ## Offene Punkte
-- Autogramm-/Sapphire-Katalog ist in Supabase, der passende Code (Commit „Autogramm-Serien und Topps Chrome Sapphire …“) ist noch nicht deployt
 - Supabase Free pausiert das Projekt bei Inaktivität (zuletzt bis 10.12.2026 pausiert) → ggf. Upgrade oder regelmäßige Nutzung
 - „Entdecken“ an echte Nutzer anbinden, „Passwort vergessen“
 - Marktplatz, KI-Schätzwert
